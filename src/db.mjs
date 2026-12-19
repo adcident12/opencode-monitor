@@ -18,6 +18,10 @@ const V2_TABLES = {
   session_v2: ['id', 'parent_id', 'directory', 'title', 'time_created', 'time_updated'],
   session_message: ['id', 'session_id', 'type', 'seq', 'time_created', 'time_updated', 'data'],
 };
+// OpenCode 2.6 keeps a reply's parts in rows of their own; read only when the table has these.
+const PART_ROW_COLUMNS = ['message_id', 'session_id', 'ordinal', 'type', 'time_updated', 'data'];
+// How many replies' part rows are asked for at once.
+const PART_ROW_BATCH = 500;
 // How long rows read from OpenCode 2's tables are reused by the next query for the same range.
 const V2_REUSE_MS = 5000;
 // How many sessions' rows are kept ready for the live view; the page shows 30 by default.
@@ -132,6 +136,51 @@ function openV2(db, columns) {
   const ORDER = 'order by sm.session_id, sm.time_created, sm.seq';
   const optional = OPTIONAL_SESSION.map(c => (columns.session_v2.has(c) ? c : `null as ${c}`)).join(', ');
   const SESSION = `id, parent_id, directory, title, time_created, time_updated, ${optional}`;
+  // Since 2.6 (2.4 behind a flag) a reply's row keeps an empty envelope and each of its parts is
+  // a session_part row. They are put back into the reply as OpenCode reads them: the rows in
+  // order, then whatever content the reply row still holds inline.
+  const partColumns = new Set(db.prepare('pragma table_info(session_part)').all().map(c => c.name));
+  const partRows = PART_ROW_COLUMNS.every(c => partColumns.has(c))
+    ? {
+        of: db.prepare(`select message_id, type, time_updated, data from session_part
+          where message_id in (select value from json_each(?)) order by message_id, ordinal`),
+        signature: db.prepare('select count(*) n, max(time_updated) t from session_part where session_id = ?'),
+      }
+    : null;
+  const withPartRows = rows => {
+    if (!partRows) return rows;
+    const ids = rows.filter(r => r.type === 'assistant').map(r => r.id);
+    const byMessage = new Map();
+    for (let i = 0; i < ids.length; i += PART_ROW_BATCH) {
+      for (const p of partRows.of.all(JSON.stringify(ids.slice(i, i + PART_ROW_BATCH)))) {
+        let data;
+        try {
+          data = JSON.parse(p.data);
+        } catch {
+          continue;
+        }
+        if (data && typeof data === 'object' && data.type == null) data.type = p.type;
+        const entry = byMessage.get(p.message_id) ?? { parts: [], updated: 0 };
+        entry.parts.push(data);
+        entry.updated = Math.max(entry.updated, p.time_updated ?? 0);
+        byMessage.set(p.message_id, entry);
+      }
+    }
+    if (!byMessage.size) return rows;
+    return rows.map(r => {
+      const entry = byMessage.get(r.id);
+      if (!entry) return r;
+      let data;
+      try {
+        data = JSON.parse(r.data);
+      } catch {
+        return r;
+      }
+      const content = Array.isArray(data?.content) ? [...entry.parts, ...data.content] : entry.parts;
+      // A part written later than its reply's row makes the reply that much newer.
+      return { ...r, time_updated: Math.max(r.time_updated ?? 0, entry.updated), data: JSON.stringify({ ...data, content }) };
+    });
+  };
   const stmt = {
     since: db.prepare(`${ROWS} and sm.time_created >= ? ${ORDER}`),
     inSessions: db.prepare(`${ROWS} and sm.session_id in (select value from json_each(?)) ${ORDER}`),
@@ -156,7 +205,7 @@ function openV2(db, columns) {
   let reused = { key: null, at: 0, value: null };
   const rowsOf = (key, read) => {
     const now = Date.now();
-    if (reused.key !== key || now - reused.at > V2_REUSE_MS) reused = { key, at: now, value: normalizeV2(read()) };
+    if (reused.key !== key || now - reused.at > V2_REUSE_MS) reused = { key, at: now, value: normalizeV2(withPartRows(read())) };
     return reused.value;
   };
   // The live view's rows of a session, read again only when the session has changed. Kept for
@@ -164,9 +213,10 @@ function openV2(db, columns) {
   const live = new Map(); // session id -> { key, parts }, the one used last at the end
   const partsOf = sessionId => {
     const { n, t } = stmt.signature.get(sessionId);
-    const key = `${n}|${t}`;
+    const more = partRows ? partRows.signature.get(sessionId) : { n: 0, t: null };
+    const key = `${n}|${t}|${more.n}|${more.t}`;
     let entry = live.get(sessionId);
-    if (entry?.key !== key) entry = { key, parts: n ? normalizeV2(stmt.ofSession.all(sessionId)).parts : [] };
+    if (entry?.key !== key) entry = { key, parts: n ? normalizeV2(withPartRows(stmt.ofSession.all(sessionId))).parts : [] };
     live.delete(sessionId);
     live.set(sessionId, entry);
     while (live.size > V2_LIVE_SESSIONS) live.delete(live.keys().next().value);
@@ -186,7 +236,7 @@ function openV2(db, columns) {
       const parts = partsOf(sessionId);
       return { count: parts.length, max_updated: parts.length ? Math.max(...parts.map(p => p.time_updated)) : null };
     },
-    lastMessages: sessionId => normalizeV2(stmt.lastOfSession.all(sessionId)).messages,
+    lastMessages: sessionId => normalizeV2(withPartRows(stmt.lastOfSession.all(sessionId))).messages,
   };
 }
 
