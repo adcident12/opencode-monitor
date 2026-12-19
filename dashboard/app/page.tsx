@@ -1,6 +1,7 @@
 "use client"
 
 import { ChartColumnIcon, HistoryIcon, LayoutListIcon, ListTodoIcon, RadioIcon, RocketIcon, RotateCcwIcon, SettingsIcon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { useEffect, useState } from "react"
 import { UpdateBanner } from "@/components/monitor/update-banner"
 import { Environment } from "@/components/monitor/environment"
@@ -97,7 +98,7 @@ export default function Page() {
             <RadioIcon aria-hidden />
             {t("tab.now")}
             {/* From another tab, still show that something needs you. */}
-            {tab !== "now" && attention.length > 0 && <span className="rounded-full bg-waiting px-1.5 text-xs font-semibold tabular-nums text-background">{attention.length}</span>}
+            {tab !== "now" && attention.length > 0 && <Badge variant="attention">{attention.length}</Badge>}
           </TabsTrigger>
           <TabsTrigger value="tasks" className={TAB}>
             <ListTodoIcon aria-hidden />

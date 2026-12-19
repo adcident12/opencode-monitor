@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { Progress } from "@/components/ui/progress"
+import { Badge } from "@/components/ui/badge"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { DownloadIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -480,7 +482,7 @@ function Takeaways({ items }: Readonly<{ items: Takeaway[] }>) {
         {items.map(item => (
           <li key={item.id} className="flex flex-col gap-x-4 gap-y-1 py-2.5 sm:flex-row sm:items-baseline">
             <p className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-              {item.tone === "act" && <span className="mr-2 inline-block rounded-full border border-waiting/50 px-1.5 text-2xs leading-5 whitespace-nowrap text-waiting">{t("takeaways.act")}</span>}
+              {item.tone === "act" && <Badge variant="warning" className="mr-2 align-middle">{t("takeaways.act")}</Badge>}
               {item.since != null && t("takeaways.since", item.vars)}
               {t(`takeaways.${item.id}`, item.vars)}
             </p>
@@ -753,9 +755,7 @@ function ToolUse({ stats }: Readonly<{ stats: StatsData }>) {
             <Hint label={x.tool} onlyWhenCut className="truncate font-mono text-code">
               {x.tool}
             </Hint>
-            <span className="h-2 rounded-full bg-muted" aria-hidden>
-              <span className="block h-full rounded-full bg-working/70" style={{ width: `${(x.count / max) * 100}%` }} />
-            </span>
+            <Progress value={(x.count / max) * 100} aria-hidden trackClassName="h-2" indicatorClassName="bg-working/70" />
             <span className="tabular-nums text-muted-foreground">
               {x.count}
               {x.errors > 0 && <span className="text-error"> · {t("stats.errors", { n: x.errors })}</span>}
@@ -1056,7 +1056,7 @@ function McpRow({ server: m, when }: Readonly<{ server: McpStat; when: Intl.Date
 }
 
 function Tag({ tone, children }: Readonly<{ tone?: "warn"; children: React.ReactNode }>) {
-  return <span className={cn("rounded-full border px-1.5 text-2xs leading-5 whitespace-nowrap text-muted-foreground", tone === "warn" && "border-waiting/50 text-waiting")}>{children}</span>
+  return <Badge variant={tone === "warn" ? "warning" : "outline"} className={cn(tone !== "warn" && "text-muted-foreground")}>{children}</Badge>
 }
 
 function Loading() {

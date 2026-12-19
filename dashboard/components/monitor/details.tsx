@@ -136,7 +136,7 @@ function ContextBar({ session, high }: Readonly<{ session: Session; high: boolea
   const tick = h.compaction && h.contextLimit ? Math.min(100, (h.compaction.at / h.contextLimit) * 100) : null
   return (
     <span className="relative inline-block w-24">
-      <Progress value={Math.min(100, h.contextPct ?? 0)} className={cn("w-full", high && "[&_[data-slot=progress-indicator]]:bg-stuck")} aria-label={t("health.context")} />
+      <Progress value={Math.min(100, h.contextPct ?? 0)} className="w-full" indicatorClassName={cn(high && "bg-stuck")} aria-label={t("health.context")} />
       {tick != null && <span aria-hidden className="absolute -top-1 h-3 w-px bg-foreground/60" style={{ left: `${tick}%` }} />}
     </span>
   )

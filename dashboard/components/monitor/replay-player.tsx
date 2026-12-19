@@ -1,6 +1,7 @@
 "use client"
 
 import { PauseIcon, PlayIcon, RotateCcwIcon, SkipBackIcon, SkipForwardIcon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -91,10 +92,10 @@ export function useAt() {
 export function ReplayBadge() {
   const { t } = useI18n()
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-      <RotateCcwIcon aria-hidden className="size-3.5" />
+    <Badge variant="secondary" className="text-muted-foreground">
+      <RotateCcwIcon aria-hidden />
       {t("replay.badge")}
-    </span>
+    </Badge>
   )
 }
 

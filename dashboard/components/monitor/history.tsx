@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { Progress } from "@/components/ui/progress"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
@@ -80,9 +81,7 @@ function Effort({ rows, selected, onSelect }: Readonly<{ rows: Stats["sessions"]
                 </TableHead>
                 <TableCell className="whitespace-nowrap">
                   <span className="flex items-center gap-2 tabular-nums">
-                    <span className="hidden h-1.5 w-16 rounded-full bg-muted sm:block" aria-hidden>
-                      <span className="block h-full rounded-full bg-working/70" style={{ width: `${(r.activeMs / max) * 100}%` }} />
-                    </span>
+                    <Progress value={(r.activeMs / max) * 100} aria-hidden className="hidden w-16 sm:flex" trackClassName="h-1.5" indicatorClassName="bg-working/70" />
                     {rough(r.activeMs)}
                   </span>
                 </TableCell>
