@@ -69,7 +69,7 @@ describe("The Replay tab", () => {
     expect(within(moment).getByText("Reading the prompt")).toBeInTheDocument()
 
     // To 80 seconds in: the agent was waiting for your permission.
-    fireEvent.change(screen.getByRole("slider", { name: "Where in the session" }), { target: { value: "80000" } })
+    fireEvent.change(screen.getByLabelText("Where in the session", { selector: "input[type=range]" }), { target: { value: "80000" } })
     expect(within(moment).getByText("Waiting for you")).toBeInTheDocument()
     expect(within(moment).getByText("Waiting for you: bash npm test")).toBeInTheDocument()
     expect(within(moment).getByText("30k / 131k")).toBeInTheDocument()
@@ -84,7 +84,7 @@ describe("The Replay tab", () => {
     expect(screen.getByText(/Silences skipped: 1/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("switch"))
     expect(screen.getByText("Real time, silences included.")).toBeInTheDocument()
-    expect(screen.getByRole("slider", { name: "Where in the session" })).toHaveAttribute("max", "1200000")
+    expect(screen.getByLabelText("Where in the session", { selector: "input[type=range]" })).toHaveAttribute("max", "1200000")
   })
 
   it("plays at real speed too, and the running time keeps one shape", async () => {
@@ -98,7 +98,7 @@ describe("The Replay tab", () => {
     expect(speed).toHaveTextContent("1×")
     // 20 minutes with one silence of 16m 20s taken in 20 seconds: 4 minutes of playback.
     expect(screen.getByText("00:00 / 04:00")).toBeInTheDocument()
-    fireEvent.change(screen.getByRole("slider", { name: "Where in the session" }), { target: { value: "80000" } })
+    fireEvent.change(screen.getByLabelText("Where in the session", { selector: "input[type=range]" }), { target: { value: "80000" } })
     expect(screen.getByText("01:20 / 04:00")).toBeInTheDocument()
   })
 
