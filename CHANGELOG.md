@@ -3,6 +3,18 @@
 What each version added, newest first. The version that is running is shown next to the title
 on the page and printed at startup.
 
+## Unreleased
+
+One set of parts for the whole page.
+
+- **Built from shadcn throughout.** Every table, button, link, switch, badge, bar and chart on the
+  page is now a shadcn component, so they share one look, one focus ring and one set of spacing,
+  in light and dark. A check in the tests keeps hand-made elements from coming back.
+- **A calendar to compare before and after.** In Stats, the day to compare from is picked on a
+  calendar instead of a long list. Only the days a period can be split at can be picked, and a day
+  OpenCode's settings changed on has a dot and says so. On the Thai page the calendar is in Thai.
+- **Quieter tables.** Rows no longer light up under the mouse unless they can be clicked.
+
 ## 11.12.0 - 2026-10-17
 
 What is happening now for an assistant, loops and lost cache on the replay, and a correction.

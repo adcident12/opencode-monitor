@@ -64,7 +64,7 @@ export function ComparePicker({ value, onChange, days, changed }: Readonly<{ val
         <CalendarIcon aria-hidden className="text-muted-foreground" />
         {text}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto gap-0 p-0">
+      <PopoverContent align="start" className="w-auto gap-0 p-0">
         <Calendar
           mode="single"
           locale={calendarLocale(lang)}
