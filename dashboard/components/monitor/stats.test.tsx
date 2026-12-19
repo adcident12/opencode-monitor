@@ -291,8 +291,13 @@ describe("Re-read files in Stats", () => {
 describe("Before and after in Stats", () => {
   it("puts the two sides of a chosen day next to each other and says which way is better", async () => {
     renderStats()
-    await userEvent.click(await screen.findByRole("combobox", { name: "Compare before and after a day" }))
-    await userEvent.click((await screen.findAllByRole("option"))[2])
+    // The day before today, from the calendar (the month before, if today is the 1st).
+    await userEvent.click(await screen.findByRole("button", { name: "Compare before and after a day" }))
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    if (yesterday.getMonth() !== new Date().getMonth()) await userEvent.click(screen.getByRole("button", { name: /previous month/i }))
+    const name = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(yesterday)
+    await userEvent.click(within(await screen.findByRole("grid")).getByRole("button", { name: new RegExp(`^${name}`) }))
 
     const table = within(await screen.findByRole("region", { name: "Before and after" }))
     const row = (name: string) => within(table.getByRole("rowheader", { name: new RegExp(name) }).closest("tr")!)
@@ -339,7 +344,7 @@ describe("Before and after in Stats", () => {
     expect(requested.some(url => url.includes(`split=${day}`))).toBe(true)
     expect(box.getByText("Compared below")).toBeInTheDocument()
     // And the picker marks that day.
-    expect(screen.getByRole("combobox", { name: "Compare before and after a day" })).toHaveTextContent("settings changed")
+    expect(screen.getByRole("button", { name: "Compare before and after a day" })).toHaveTextContent("settings changed")
   })
 })
 

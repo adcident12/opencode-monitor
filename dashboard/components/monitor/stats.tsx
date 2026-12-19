@@ -23,6 +23,7 @@ import { Chapter, GRID, H3, SUB, TAB, ROW_HEAD } from "./section"
 import { Agents, Files, Permissions, Plans, TimeSplit, Turns } from "./work"
 import { ReplayLink } from "./replay-link"
 import { SessionFilter } from "./session-filter"
+import { ComparePicker, dayOf, useSplittable } from "./day-picker"
 // shadcn's chart tooltip in the look of every other tooltip on the page (TIP).
 const CHART_TIP = cn(TIP, "min-w-0 gap-0.5 rounded-md border-transparent")
 
@@ -63,7 +64,7 @@ export function Stats({ session, onSession }: Readonly<{ session: string | null;
         </Select>
         <SessionFilter value={session} onChange={onSession} sessions={choices} current={stats?.session} />
           {session && <ReplayLink id={session} />}
-          <SplitPicker value={split} onChange={setSplit} days={days} changed={changes.map(c => dayOf(c.t))} />
+          <ComparePicker value={split} onChange={setSplit} days={days} changed={changes.map(c => dayOf(c.t))} />
           <Button
             variant="outline"
             size="sm"
@@ -86,21 +87,6 @@ export function Stats({ session, onSession }: Readonly<{ session: string | null;
       {stats && <Figures stats={stats} />}
     </div>
   )
-}
-
-const NO_SPLIT = "none"
-
-/** Local calendar day, as the server names its day buckets. */
-const dayOf = (t: number) => {
-  const d = new Date(t)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-}
-
-/** The days a period can be split at, newest first: every day but the first, at noon. */
-function useSplittable(days: number) {
-  // Lazy initial state: the list of days is fixed when it is first needed, and reading the clock during render is not pure.
-  const [today] = useState(() => new Date().setHours(12, 0, 0, 0))
-  return Array.from({ length: days - 1 }, (_, i) => today - i * 86_400_000)
 }
 
 const SHOWN_CHANGES = 3
@@ -168,34 +154,6 @@ function ConfigChanges({ changes, days, split, onCompare }: Readonly<{ changes: 
       </ul>
       {changes.length > SHOWN_CHANGES && <p className="text-xs text-muted-foreground">{t("config.older", { n: changes.length - SHOWN_CHANGES })}</p>}
     </section>
-  )
-}
-
-/** Picks the day a setting was changed. The first day of the period would leave nothing before it. */
-function SplitPicker({ value, onChange, days, changed }: Readonly<{ value: string | null; onChange: (day: string | null) => void; days: number; changed: string[] }>) {
-  const { t, lang } = useI18n()
-  const label = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" })
-  const splittable = useSplittable(days)
-  // A day OpenCode's settings changed on is the day most worth splitting at, so it says so.
-  const choices = splittable.map(at => {
-    const from = t("compare.from", { day: label.format(at) })
-    return { value: dayOf(at), label: changed.includes(dayOf(at)) ? t("config.mark", { day: from }) : from }
-  })
-  const items = [{ value: NO_SPLIT, label: t("compare.off") }, ...choices]
-
-  return (
-    <Select value={value ?? NO_SPLIT} onValueChange={next => onChange(!next || next === NO_SPLIT ? null : String(next))} items={items}>
-      <SelectTrigger size="sm" aria-label={t("compare.label")} className="min-w-40">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map(item => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   )
 }
 
