@@ -3,7 +3,7 @@
 What each version added, newest first. The version that is running is shown next to the title
 on the page and printed at startup.
 
-## Unreleased
+## 11.13.2 - 2026-12-19
 
 - **Checked against OpenCode 2.6.4.** The page no longer warns that the OpenCode in use is newer than the one the monitor was checked against.
 - **The compaction point follows the OpenCode that runs.** OpenCode 2.1 and later keep 15% of the window free before compacting, not a tenth, so the room left and the requests left were shown a little too high. From 2.2.5, `compaction.buffer` can be a share of the window such as `"20%"`, a buffer that leaves no room is ignored, and an input limit above the window counts as the window; the monitor now does the same.
