@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { DownloadIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -22,6 +23,8 @@ import { Chapter, GRID, H3, SUB, TAB, ROW_HEAD } from "./section"
 import { Agents, Files, Permissions, Plans, TimeSplit, Turns } from "./work"
 import { ReplayLink } from "./replay-link"
 import { SessionFilter } from "./session-filter"
+// shadcn's chart tooltip in the look of every other tooltip on the page (TIP).
+const CHART_TIP = cn(TIP, "min-w-0 gap-0.5 rounded-md border-transparent")
 
 const RANGES = [7, 14, 30] as const
 // A ranked row: the figure, what it was, and when and where, each in its own column so nothing wraps under another.
@@ -677,6 +680,7 @@ function Bars({ title, summary, points, color, tick, monthly = false, axis = 44 
   const label = new Intl.DateTimeFormat(lang, monthly ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" })
   // Midday, mid-month: a day or month whatever the time zone.
   const data = points.map(p => ({ ...p, label: label.format(new Date(`${monthly ? p.date + "-15" : p.date}T12:00:00`)) }))
+  const config: ChartConfig = { value: { label: title, color } }
 
   return (
     <section className={SUB}>
@@ -684,29 +688,18 @@ function Bars({ title, summary, points, color, tick, monthly = false, axis = 44 
         <h3 className={cn(H3, "min-w-0 [overflow-wrap:anywhere]")}>{title}</h3>
         <span className="text-sm tabular-nums text-muted-foreground">{summary}</span>
       </div>
-      <div className="h-48" role="img" aria-label={title}>
-        <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={config} className="aspect-auto h-48 w-full" role="img" aria-label={title}>
           <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -18 }} barCategoryGap={data.length > 14 ? 2 : 6}>
             <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="0" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} />
             <YAxis tickLine={false} axisLine={false} width={axis} allowDecimals={false} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} tickFormatter={tick} />
-            <Tooltip
+            <ChartTooltip
               cursor={{ fill: "var(--color-muted)", opacity: 0.6 }}
-              content={({ active, payload }) => {
-                const item = payload?.[0]?.payload as (typeof data)[number] | undefined
-                if (!active || !item) return null
-                return (
-                  <div className={TIP}>
-                    <p className="text-background/70">{item.label}</p>
-                    <p className="font-medium tabular-nums">{item.text}</p>
-                  </div>
-                )
-              }}
+              content={<ChartTooltipContent hideIndicator className={CHART_TIP} labelClassName="font-normal text-background/70" labelFormatter={(_, payload) => (payload?.[0]?.payload as (typeof data)[number] | undefined)?.label} formatter={(_, __, item) => <span className="font-medium tabular-nums">{(item.payload as (typeof data)[number]).text}</span>} />}
             />
-            <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+            <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
           </BarChart>
-        </ResponsiveContainer>
-      </div>
+      </ChartContainer>
       <NumbersTable rows={data.map(d => [d.label, d.text])} />
     </section>
   )
@@ -717,7 +710,7 @@ function NumbersTable({ rows }: Readonly<{ rows: [string, string][] }>) {
   const { t } = useI18n()
   return (
     <Collapsible>
-      <CollapsibleTrigger className="text-xs text-muted-foreground underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">{t("stats.showNumbers")}</CollapsibleTrigger>
+      <CollapsibleTrigger render={<Button variant="quiet" size="inline" className="text-xs" />}>{t("stats.showNumbers")}</CollapsibleTrigger>
       <CollapsibleContent>
         <Table className="mt-2 text-xs">
           <TableBody>
@@ -779,6 +772,7 @@ function Context({ stats }: Readonly<{ stats: StatsData }>) {
   const time = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })
   const data = context.points.map((p, i) => ({ i, tokens: p.tokens, t: p.t }))
   const peakPct = context.limit ? Math.round((context.peak / context.limit) * 100) : null
+  const config: ChartConfig = { tokens: { label: t("stats.context"), color: "var(--color-working)" } }
 
   return (
     <section className={SUB}>
@@ -794,31 +788,20 @@ function Context({ stats }: Readonly<{ stats: StatsData }>) {
           {peakPct == null ? t("stats.contextPeak", { n: compact(context.peak) }) : t("stats.contextPeakOf", { n: compact(context.peak), limit: compact(context.limit!), pct: peakPct })}
         </span>
       </div>
-      <div className="h-52" role="img" aria-label={t("stats.context")}>
-        <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={config} className="aspect-auto h-52 w-full" role="img" aria-label={t("stats.context")}>
           <AreaChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: -8 }}>
             <CartesianGrid vertical={false} stroke="var(--color-border)" />
             <XAxis dataKey="i" type="number" domain={[0, data.length - 1]} tickLine={false} axisLine={false} tick={false} height={6} />
             <YAxis tickLine={false} axisLine={false} width={52} domain={[0, context.limit ?? "auto"]} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} tickFormatter={v => compact(Number(v))} />
-            <Tooltip
+            <ChartTooltip
               cursor={{ stroke: "var(--color-muted-foreground)", strokeOpacity: 0.4 }}
-              content={({ active, payload }) => {
-                const item = payload?.[0]?.payload as (typeof data)[number] | undefined
-                if (!active || !item) return null
-                return (
-                  <div className={TIP}>
-                    <p className="text-background/70">{time.format(item.t)}</p>
-                    <p className="font-medium tabular-nums">{t("stats.contextTokens", { n: compact(item.tokens) })}</p>
-                  </div>
-                )
-              }}
+              content={<ChartTooltipContent hideIndicator className={CHART_TIP} labelClassName="font-normal text-background/70" labelFormatter={(_, payload) => { const item = payload?.[0]?.payload as (typeof data)[number] | undefined; return item ? time.format(item.t) : null }} formatter={(_, __, item) => <span className="font-medium tabular-nums">{t("stats.contextTokens", { n: compact((item.payload as (typeof data)[number]).tokens) })}</span>} />}
             />
             {context.compactAt != null && <ReferenceLine y={context.compactAt} stroke="var(--color-stuck)" strokeOpacity={0.7} strokeDasharray="2 4" />}
             {context.compactions.map(c => c.at != null && <ReferenceLine key={c.t} x={c.at} stroke="var(--color-waiting)" strokeDasharray="4 3" />)}
-            <Area dataKey="tokens" type="stepAfter" stroke="var(--color-working)" fill="var(--color-working)" fillOpacity={0.18} strokeWidth={1.5} isAnimationActive={false} />
+            <Area dataKey="tokens" type="stepAfter" stroke="var(--color-tokens)" fill="var(--color-tokens)" fillOpacity={0.18} strokeWidth={1.5} isAnimationActive={false} />
           </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      </ChartContainer>
       {context.compactions.length > 0 ? (
         <ol className="divide-y border-y text-sm">
           {context.compactions.map(c => (
