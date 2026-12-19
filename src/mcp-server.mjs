@@ -31,8 +31,16 @@ const SESSION = { type: 'string', description: 'Only this session: an id from op
  * @param {{list: (since?: number) => object[]}} deps.configChanges
  * @param {(text: string) => string} deps.redact
  */
-/** What a model's reply lengths say about compaction.buffer; null when nothing stands out. */
-export function bufferNote(written, buffer, current = true) {
+/**
+ * What a model's reply lengths say about compaction.buffer; null when nothing stands out.
+ * A buffer given as a share ("20%") is weighed as that share of `window`, and says nothing
+ * when the window is unknown.
+ */
+export function bufferNote(written, buffer, current = true, window = null) {
+  if (typeof buffer === 'string') {
+    if (!(window > 0)) return null;
+    buffer = Math.round(window * Number.parseFloat(buffer) / 100);
+  }
   const note = text => (current || text == null ? text : `Not the model the global config uses now. ${text}`);
   return note(bufferAdvice(written, buffer));
 }
@@ -143,7 +151,7 @@ export function buildTools({ stats, opencode, cfg, t, configChanges, redact, out
             // How long its replies were (tokens written, thinking included), and what that says
             // about compaction.buffer, the room OpenCode 2 keeps free for the next one.
             replyTokens: written ?? null,
-            ...(buffer != null && written ? { bufferNote: bufferNote(written, buffer, current == null || model === current) } : {}),
+            ...(buffer != null && written ? { bufferNote: bufferNote(written, buffer, current == null || model === current, reserve?.input && context ? Math.min(reserve.input, context) : reserve?.input || context) } : {}),
           };
         });
         return {

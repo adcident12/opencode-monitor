@@ -174,6 +174,15 @@ test('a file read again after a compaction counts once for that compaction, howe
   assert.equal(compareAt(rows, AT, 24).before.rereadsAfterCompaction.ranged, 1);
 });
 
+test('a buffer given as a share of the window is weighed as tokens of that window', () => {
+  // 20% of 131 072 is 26 214 tokens: a 26 000-token reply fits, a 27 000 one does not.
+  assert.equal(bufferNote({ replies: 500, p99: 9000, max: 26000 }, '20%', true, 131_072), null);
+  assert.match(bufferNote({ replies: 500, p99: 9000, max: 27000 }, '20%', true, 131_072), /larger buffer/);
+  assert.match(bufferNote({ replies: 500, p99: 9000, max: 27000 }, '20%', true, 131_072), /\(26214\)/);
+  // No window known: nothing to weigh it against.
+  assert.equal(bufferNote({ replies: 500, p99: 9000, max: 27000 }, '20%', true, null), null);
+});
+
 test('the buffer note says when the model is not the one the config uses now', () => {
   assert.match(bufferNote({ replies: 500, p99: 9000, max: 26000 }, 24576, false), /^Not the model the global config uses now\. /);
   assert.equal(bufferNote({ replies: 500, p99: 9000, max: 15074 }, 24576, false), null);

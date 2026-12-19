@@ -3,6 +3,12 @@
 What each version added, newest first. The version that is running is shown next to the title
 on the page and printed at startup.
 
+## Unreleased
+
+- **Checked against OpenCode 2.6.4.** The page no longer warns that the OpenCode in use is newer than the one the monitor was checked against.
+- **The compaction point follows the OpenCode that runs.** OpenCode 2.1 and later keep 15% of the window free before compacting, not a tenth, so the room left and the requests left were shown a little too high. From 2.2.5, `compaction.buffer` can be a share of the window such as `"20%"`, a buffer that leaves no room is ignored, and an input limit above the window counts as the window; the monitor now does the same.
+- **`compaction.reserved` counts in OpenCode 2.** OpenCode 2 reads it as the buffer when `buffer` is not set; the monitor used to ignore it there.
+
 ## 11.13.1 - 2026-12-19
 
 - **OpenCode 2.6's split replies are read.** OpenCode 2.6 keeps each part of a reply (its tool calls, thinking and text) in a row of its own instead of inside the reply. The monitor puts them back together the way OpenCode does, so tool calls, times and speeds of sessions run on 2.6 are counted again, and a new part shows up in the live view as soon as it is written.

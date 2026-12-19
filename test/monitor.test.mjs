@@ -294,9 +294,27 @@ test('an OpenCode with a later minor or major version than the one checked is fl
   assert.equal(isUntestedOpencode('2.0.0', '1.18.35'), true);
   assert.equal(isUntestedOpencode('2.0.26'), false);
   assert.equal(isUntestedOpencode('1.18.35'), false);
-  assert.equal(isUntestedOpencode('2.1.0'), true);
+  assert.equal(isUntestedOpencode('2.6.4'), false);
+  assert.equal(isUntestedOpencode('2.6.9'), false);
+  assert.equal(isUntestedOpencode('2.7.0'), true);
   assert.equal(isUntestedOpencode('1.15.12', '1.18.35'), false);
   assert.equal(isUntestedOpencode(null, '1.18.35'), null);
   // The snapshot carries the version of the OpenCode that wrote the newest session.
   assert.equal(typeof snap.opencodeVersion, 'string');
+});
+
+test('compaction.buffer is read as tokens or as a share of the window; anything else is skipped', () => {
+  const read = buffer => {
+    const d = mkdtempSync(join(tmpdir(), 'ocm-'));
+    try {
+      writeFileSync(join(d, 'opencode.json'), JSON.stringify({ compaction: { buffer } }));
+      return loadOpencodeConfig(d, { XDG_CACHE_HOME: join(d, 'none') }).compaction.buffer;
+    } finally {
+      rmSync(d, { recursive: true, force: true });
+    }
+  };
+  assert.equal(read(24_576), 24_576);
+  assert.equal(read('20%'), '20%');
+  assert.equal(read('12.5%'), '12.5%');
+  for (const bad of ['100%', '0%', '20', 'lots', -5, 1.5]) assert.equal(read(bad), undefined, String(bad));
 });
