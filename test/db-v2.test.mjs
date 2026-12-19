@@ -276,3 +276,44 @@ test('one database with both versions: nothing OpenCode 2 copied from 1.x is cou
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('OpenCode 2.6 keeps a reply\'s parts in rows of their own: read as if they were inline, and a new part is seen', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ocm-parts-'));
+  const raw = new DatabaseSync(join(dir, 'opencode.db'));
+  raw.exec(`create table session_v2 (id text primary key, parent_id text, directory text, title text, version text, model text, time_created integer, time_updated integer, time_compacting integer);
+    create table session_message (id text primary key, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);
+    create table session_part (message_id text, session_id text, ordinal integer, type text, call_id text, time_created integer, time_updated integer, data text, primary key (message_id, ordinal));`);
+  raw.prepare('insert into session_v2 values (?,?,?,?,?,?,?,?,?)').run('s', null, '/work/z', 'Split', '2.6.4', null, T, T + 60_000, null);
+  const put = r => raw.prepare('insert into session_message values (?,?,?,?,?,?,?)').run(r.id, r.session_id, r.type, r.seq, r.time_created, r.time_updated, r.data);
+  const putPart = (message, ordinal, data, at) => raw.prepare('insert into session_part values (?,?,?,?,?,?,?,?)')
+    .run(message, 's', ordinal, data.type, data.type === 'tool' ? data.id : null, at, at, JSON.stringify(data));
+  put(row('s', 'user', T, { text: 'go' }));
+  // Written by 2.6: the row keeps an empty envelope, its parts are rows.
+  const split = reply('s', T + 100, [], { finish: 'stop' });
+  put(split);
+  putPart(split.id, 0, tool('shell', { command: 'ls' }, { created: T + 500, ran: T + 600, completed: T + 900 }), T + 900);
+  putPart(split.id, 1, tool('read', { filePath: 'a.txt' }, { created: T + 1000, ran: T + 1100, completed: T + 1200 }), T + 1200);
+  // Both shapes on one row (an older build wrote inline after the split): the parts first, then the inline content.
+  const both = reply('s', T + 20_000, [tool('shell', { command: 'pwd' }, { created: T + 21_000, ran: T + 21_100, completed: T + 21_200 })]);
+  put(both);
+  putPart(both.id, 0, tool('shell', { command: 'whoami' }, { created: T + 20_500, ran: T + 20_600, completed: T + 20_700 }), T + 20_700);
+  raw.close();
+
+  const db = openDb(dir);
+  try {
+    assert.deepEqual(db.stats.tools(0).map(t => t.cmd ?? t.file), ['ls', 'a.txt', 'whoami', 'pwd']);
+    assert.deepEqual(db.parts('s').filter(p => p.type === 'tool').map(p => p.cmd ?? p.file), ['ls', 'a.txt', 'whoami', 'pwd']);
+    assert.equal(db.stats.steps(0).length, 2);
+    const before = db.partStats('s');
+    // A part added to a reply whose row did not change is still news to the live view.
+    const writer = new DatabaseSync(join(dir, 'opencode.db'));
+    writer.prepare('insert into session_part values (?,?,?,?,?,?,?,?)')
+      .run(split.id, 's', 2, 'tool', 'grep', T + 30_000, T + 30_000, JSON.stringify(tool('grep', { pattern: 'x' }, { created: T + 29_000, ran: T + 29_500, completed: T + 30_000 })));
+    writer.close();
+    assert.ok(db.partStats('s').count > before.count);
+    assert.equal(db.parts('s').filter(p => p.type === 'tool').length, 5);
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

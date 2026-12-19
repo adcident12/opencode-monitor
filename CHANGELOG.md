@@ -3,6 +3,10 @@
 What each version added, newest first. The version that is running is shown next to the title
 on the page and printed at startup.
 
+## Unreleased
+
+- **OpenCode 2.6's split replies are read.** OpenCode 2.6 keeps each part of a reply (its tool calls, thinking and text) in a row of its own instead of inside the reply. The monitor puts them back together the way OpenCode does, so tool calls, times and speeds of sessions run on 2.6 are counted again, and a new part shows up in the live view as soon as it is written.
+
 ## 11.13.0 - 2026-12-19
 
 One set of parts for the whole page.
