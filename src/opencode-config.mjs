@@ -93,6 +93,19 @@ export function outputTokenMaxFrom(env = process.env) {
 // when that is more than a tenth of it (packages/core/src/session/compaction.ts, RESERVE_MIN).
 export const RESERVE_MIN_V2 = 16_000;
 
+// The share of the window OpenCode keeps free from 2.1.0 on (RESERVE_SHARE); a tenth before.
+export const RESERVE_SHARE_V2 = 0.15;
+
+// compaction.buffer as a share of the window, as OpenCode's schema takes it ("1%" to "99.9%").
+export const BUFFER_SHARE = /^([1-9]\d?(\.\d+)?)%$/;
+
+/** Whether `version` is older than `[major, minor, patch]`; false when it is not a version. */
+function olderThan(version, [major, minor, patch]) {
+  const v = /^(\d+)\.(\d+)\.(\d+)/.exec(String(version ?? ''))?.slice(1).map(Number);
+  if (!v) return false;
+  return v[0] !== major ? v[0] < major : v[1] !== minor ? v[1] < minor : v[2] < patch;
+}
+
 /** Whether a version string is OpenCode 2 or later. */
 export const isOpencode2 = version => Number(/^(\d+)\./.exec(String(version ?? ''))?.[1]) >= 2;
 
@@ -105,10 +118,14 @@ export const isOpencode2 = version => Number(/^(\d+)\./.exec(String(version ?? '
  *   limit.input set:  limit.input - (compaction.reserved ?? min(20 000, reply))
  *   otherwise:        limit.context - reply
  *
- * OpenCode 2 (calculateCeiling in packages/core/src/session/compaction.ts, 2.0.26):
- *   window = limit.input || limit.context
- *   compaction.buffer set:  window - buffer
- *   otherwise:              window - max(10% of window, 16 000 when window >= 32 000)
+ * OpenCode 2 (calculateCeiling in packages/core/src/session/compaction.ts, read from 2.0.26
+ * to 2.6.4):
+ *   window = limit.input || limit.context; from 2.2.5 the smaller of the two when both are set
+ *   buffer = compaction.buffer, or compaction.reserved (its legacy name) when buffer is unset;
+ *            from 2.2.5 also a share of the window such as "20%"
+ *   buffer set:  window - buffer; from 2.2.5 only when it leaves room, otherwise as if unset
+ *   otherwise:   window - max(share of window, 16 000 when window >= 32 000),
+ *                the share being 10% before 2.1.0 and 15% from it
  * The output limit plays no part in it.
  *
  * It compacts when a request's total tokens reach this. null when it never compacts on its
@@ -122,9 +139,15 @@ export const isOpencode2 = version => Number(/^(\d+)\./.exec(String(version ?? '
 export function compactionPoint(context, reserve, { auto = true, reserved = null, buffer = null, outputTokenMax = null, version = null } = {}) {
   if (auto === false || !context) return null;
   if (isOpencode2(version)) {
-    const window = reserve?.input || context;
-    if (buffer != null) return Math.max(0, window - buffer);
-    return Math.max(0, window - Math.max(Math.floor(window * 0.1), window >= 2 * RESERVE_MIN_V2 ? RESERVE_MIN_V2 : 0));
+    const since = from => !olderThan(version, from);
+    const current = since([2, 2, 5]);
+    const input = reserve?.input;
+    const window = current && input && context ? Math.min(input, context) : input || context;
+    const set = buffer ?? reserved;
+    const tokens = typeof set === 'string' ? (current ? Math.round(window * Number.parseFloat(set) / 100) : null) : set;
+    if (tokens != null && (!current || tokens < window)) return Math.max(0, window - tokens);
+    const share = since([2, 1, 0]) ? RESERVE_SHARE_V2 : 0.1;
+    return Math.max(0, window - Math.max(Math.floor(window * share), window >= 2 * RESERVE_MIN_V2 ? RESERVE_MIN_V2 : 0));
   }
   const max = outputTokenMax > 0 ? outputTokenMax : OUTPUT_TOKEN_MAX;
   const reply = Math.min(reserve?.output ?? Number.NaN, max) || max;
@@ -139,8 +162,8 @@ function compactionOf(config) {
   const out = {};
   if (typeof c.auto === 'boolean') out.auto = c.auto;
   if (Number.isFinite(c.reserved) && c.reserved >= 0) out.reserved = c.reserved;
-  // OpenCode 2's name for the room kept free.
-  if (Number.isFinite(c.buffer) && c.buffer >= 0) out.buffer = c.buffer;
+  // OpenCode 2's name for the room kept free: tokens, or a share of the window.
+  if ((Number.isInteger(c.buffer) && c.buffer >= 0) || (typeof c.buffer === 'string' && BUFFER_SHARE.test(c.buffer))) out.buffer = c.buffer;
   return out;
 }
 

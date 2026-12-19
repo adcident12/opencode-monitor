@@ -135,6 +135,28 @@ test('a long task with a working subagent is not stuck', () => {
   assert.deepEqual([list[0].state, list[0].reason], ['working', 'subagent']);
 });
 
+test('OpenCode 2.1 keeps 15% free; 2.2.5 takes a share, ignores a buffer that leaves no room and caps the input at the window; every 2.x reads compaction.reserved as the buffer', async () => {
+  const { compactionPoint } = await import('../src/opencode-config.mjs');
+  const r = { output: 32_768, input: null };
+  // 2.0 keeps a tenth free, 2.1 on 15%; at least 16 000 in both.
+  assert.equal(compactionPoint(131_072, r, { version: '2.0.29' }), 115_072);
+  assert.equal(compactionPoint(131_072, r, { version: '2.1.0' }), 111_412);
+  assert.equal(compactionPoint(262_144, r, { version: '2.6.4' }), 222_823);
+  assert.equal(compactionPoint(24_000, { output: null, input: null }, { version: '2.6.4' }), 20_400);
+  // A share of the window, from 2.2.5; an older OpenCode skips it as malformed.
+  assert.equal(compactionPoint(131_072, r, { version: '2.6.4', buffer: '20%' }), 104_858);
+  assert.equal(compactionPoint(131_072, r, { version: '2.2.4', buffer: '20%' }), 111_412);
+  // A buffer that leaves no room is ignored from 2.2.5.
+  assert.equal(compactionPoint(131_072, r, { version: '2.6.4', buffer: 200_000 }), 111_412);
+  assert.equal(compactionPoint(131_072, r, { version: '2.2.4', buffer: 200_000 }), 0);
+  // An input limit above the window is capped at it from 2.2.5.
+  assert.equal(compactionPoint(100_000, { output: null, input: 150_000 }, { version: '2.6.4' }), 84_000);
+  assert.equal(compactionPoint(100_000, { output: null, input: 150_000 }, { version: '2.2.4' }), 127_500);
+  // compaction.reserved is the legacy name of the buffer; buffer wins when both are set.
+  assert.equal(compactionPoint(131_072, r, { version: '2.0.26', reserved: 32_768 }), 98_304);
+  assert.equal(compactionPoint(131_072, r, { version: '2.6.4', reserved: 32_768, buffer: 16_384 }), 114_688);
+});
+
 test('health: room before OpenCode compacts, and roughly how many requests that is', async () => {
   const { compactionPoint } = await import('../src/opencode-config.mjs');
   // 131 072 window, 32 768 output configured: OpenCode reserves at most 32 000.
