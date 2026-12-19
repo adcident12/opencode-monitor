@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { Label } from "@/components/ui/label"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
 import { compact, duration, money, rough } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -12,7 +13,7 @@ import { useI18n } from "@/lib/i18n"
 import { useHistory, useHistorySessions, useStats } from "@/lib/live"
 import type { HistoryEvent, Stats } from "@/lib/types"
 import { Code } from "./details"
-import { Chapter, SUB, TAB, TH } from "./section"
+import { Chapter, SUB, TAB, ROW_HEAD } from "./section"
 import { ReplayLink } from "./replay-link"
 import { SessionFilter } from "./session-filter"
 import { StateBadge } from "./state"
@@ -51,21 +52,21 @@ function Effort({ rows, selected, onSelect }: Readonly<{ rows: Stats["sessions"]
     >
       <div className={SUB}>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className={TH}>{t("effort.session")}</th>
-              <th scope="col" className={TH}>{t("effort.active")}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("effort.wait")}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("effort.compactions")}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("effort.tokens")}</th>
-              {paid && <th scope="col" className={cn(TH, "text-right")}>{t("effort.cost")}</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b">
+              <TableHead scope="col">{t("effort.session")}</TableHead>
+              <TableHead scope="col">{t("effort.active")}</TableHead>
+              <TableHead scope="col" className="text-right">{t("effort.wait")}</TableHead>
+              <TableHead scope="col" className="text-right">{t("effort.compactions")}</TableHead>
+              <TableHead scope="col" className="text-right">{t("effort.tokens")}</TableHead>
+              {paid && <TableHead scope="col" className="text-right">{t("effort.cost")}</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {shown.map(r => (
-              <tr key={r.id} className={cn(r.id === selected && "bg-muted/50")}>
-                <th scope="row" className="max-w-0 py-2 pr-3 text-left font-normal sm:w-2/5">
+              <TableRow key={r.id} className={cn(r.id === selected && "bg-muted/50")}>
+                <TableHead scope="row" className={cn(ROW_HEAD, "max-w-0 sm:w-2/5")}>
                   <Hint
                     label={r.title || r.id}
                     onlyWhenCut
@@ -77,23 +78,23 @@ function Effort({ rows, selected, onSelect }: Readonly<{ rows: Stats["sessions"]
                   <Hint label={r.project} onlyWhenCut className="block truncate font-mono text-xs text-muted-foreground">
                     {r.project}
                   </Hint>
-                </th>
-                <td className="py-2 pr-3 whitespace-nowrap">
+                </TableHead>
+                <TableCell className="whitespace-nowrap">
                   <span className="flex items-center gap-2 tabular-nums">
                     <span className="hidden h-1.5 w-16 rounded-full bg-muted sm:block" aria-hidden>
                       <span className="block h-full rounded-full bg-working/70" style={{ width: `${(r.activeMs / max) * 100}%` }} />
                     </span>
                     {rough(r.activeMs)}
                   </span>
-                </td>
-                <td className={cn("py-2 pr-3 text-right tabular-nums whitespace-nowrap", r.waitMs > 0 ? "text-waiting" : "text-muted-foreground")}>{r.waitMs ? duration(r.waitMs) : "–"}</td>
-                <td className={cn("py-2 pr-3 text-right tabular-nums", r.compactions >= 3 ? "text-stuck" : "text-muted-foreground")}>{r.compactions || "–"}</td>
-                <td className={cn("py-2 text-right tabular-nums text-muted-foreground", paid && "pr-3")}>{r.tokens ? compact(r.tokens) : "–"}</td>
-                {paid && <td className="py-2 text-right tabular-nums">{r.cost > 0 ? money(r.cost) : "–"}</td>}
-              </tr>
+                </TableCell>
+                <TableCell className={cn("text-right tabular-nums whitespace-nowrap", r.waitMs > 0 ? "text-waiting" : "text-muted-foreground")}>{r.waitMs ? duration(r.waitMs) : "–"}</TableCell>
+                <TableCell className={cn("text-right tabular-nums", r.compactions >= 3 ? "text-stuck" : "text-muted-foreground")}>{r.compactions || "–"}</TableCell>
+                <TableCell className={cn("py-2 text-right tabular-nums text-muted-foreground", paid && "pr-3")}>{r.tokens ? compact(r.tokens) : "–"}</TableCell>
+                {paid && <TableCell className="py-2 text-right tabular-nums">{r.cost > 0 ? money(r.cost) : "–"}</TableCell>}
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {!selected && !all && picked.length > EFFORT_ROWS && (
         <button type="button" onClick={() => setAll(true)} className="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">

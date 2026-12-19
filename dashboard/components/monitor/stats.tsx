@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { DownloadIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { dailyCsv, download } from "@/lib/csv"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -15,7 +16,7 @@ import type { BudgetStanding, ConfigChange, CostReport, DayStats, McpStat, Perio
 import { cn } from "@/lib/utils"
 import { Code } from "./details"
 import { Hint, TIP } from "./hint"
-import { Chapter, GRID, H3, SUB, TAB, TH } from "./section"
+import { Chapter, GRID, H3, SUB, TAB, ROW_HEAD } from "./section"
 import { Agents, Files, Permissions, Plans, TimeSplit, Turns } from "./work"
 import { ReplayLink } from "./replay-link"
 import { SessionFilter } from "./session-filter"
@@ -227,36 +228,36 @@ function Compare({ compare }: Readonly<{ compare: NonNullable<StatsData["compare
         <p className="text-xs text-muted-foreground">{t("compare.note")}</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className={TH} />
-              <th scope="col" className={cn(TH, "text-right")}>{t("compare.before", { days: before.days, sessions: before.sessions })}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("compare.after", { days: after.days, sessions: after.sessions })}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("compare.change")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b">
+              <TableHead scope="col" />
+              <TableHead scope="col" className="text-right">{t("compare.before", { days: before.days, sessions: before.sessions })}</TableHead>
+              <TableHead scope="col" className="text-right">{t("compare.after", { days: after.days, sessions: after.sessions })}</TableHead>
+              <TableHead scope="col" className="text-right">{t("compare.change")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {metrics.map(m => {
               const a = before[m.key]
               const b = after[m.key]
               if (a == null && b == null) return null
               return (
-                <tr key={m.key}>
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
+                <TableRow key={m.key}>
+                  <TableHead scope="row" className={ROW_HEAD}>
                     {t(`compare.metric.${m.key}`)}
                     {(m.key === "writeTps" || m.key === "firstTokenMs") && compare.model && <span className="block font-mono text-xs text-muted-foreground">{compare.model}</span>}
-                  </th>
-                  <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{a == null ? "–" : m.show(a)}</td>
-                  <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">{b == null ? "–" : m.show(b)}</td>
-                  <td className="py-2 text-right whitespace-nowrap">
+                  </TableHead>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{a == null ? "–" : m.show(a)}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">{b == null ? "–" : m.show(b)}</TableCell>
+                  <TableCell className="py-2 text-right whitespace-nowrap">
                     <Change before={a} after={b} better={m.better} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {thin && <p className="text-xs text-waiting">{t("compare.thin")}</p>}
     </section>
@@ -589,30 +590,30 @@ function Costs({ costs }: Readonly<{ costs: CostReport }>) {
           <h3 className={H3}>{t("stats.costModels")}</h3>
           {costs.models.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th scope="col" className={TH}>{t("stats.speedModel")}</th>
-                    <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.costRequests")}</th>
-                    <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.costTokens")}</th>
-                    <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.costCost")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b">
+                    <TableHead scope="col">{t("stats.speedModel")}</TableHead>
+                    <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.costRequests")}</TableHead>
+                    <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.costTokens")}</TableHead>
+                    <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.costCost")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {costs.models.map(m => (
-                    <tr key={m.model}>
-                      <th scope="row" className="py-2 pr-3 text-left font-normal">
+                    <TableRow key={m.model}>
+                      <TableHead scope="row" className={ROW_HEAD}>
                         <Hint label={m.model} onlyWhenCut className="block max-w-[14rem] truncate font-mono text-code">
                           {m.model}
                         </Hint>
-                      </th>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.requests}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(m.tokens)}</td>
-                      <td className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{money(m.cost)}</td>
-                    </tr>
+                      </TableHead>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.requests}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(m.tokens)}</TableCell>
+                      <TableCell className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{money(m.cost)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t("stats.costNone")}</p>
@@ -716,18 +717,18 @@ function NumbersTable({ rows }: Readonly<{ rows: [string, string][] }>) {
     <Collapsible>
       <CollapsibleTrigger className="text-xs text-muted-foreground underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">{t("stats.showNumbers")}</CollapsibleTrigger>
       <CollapsibleContent>
-        <table className="mt-2 w-full text-xs">
-          <tbody className="divide-y">
+        <Table className="mt-2 text-xs">
+          <TableBody>
             {rows.map(([day, value]) => (
-              <tr key={day}>
-                <th scope="row" className="py-1 text-left font-normal text-muted-foreground">
+              <TableRow key={day}>
+                <TableHead scope="row" className="py-1 whitespace-normal">
                   {day}
-                </th>
-                <td className="py-1 text-right tabular-nums">{value}</td>
-              </tr>
+                </TableHead>
+                <TableCell className="py-1 text-right tabular-nums">{value}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </CollapsibleContent>
     </Collapsible>
   )
@@ -855,29 +856,29 @@ function Speed({ stats }: Readonly<{ stats: StatsData }>) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b">
-                <th scope="col" className={TH}>{t("stats.speedModel")}</th>
-                <th scope="col" className={cn(TH, "text-right")}>{t("stats.speedWrite")}</th>
-                <th scope="col" className={cn(TH, "text-right")}>{t("stats.speedRead")}</th>
-                <th scope="col" className={cn(TH, "text-right")}>{t("stats.speedFirst")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b">
+                <TableHead scope="col">{t("stats.speedModel")}</TableHead>
+                <TableHead scope="col" className="text-right">{t("stats.speedWrite")}</TableHead>
+                <TableHead scope="col" className="text-right">{t("stats.speedRead")}</TableHead>
+                <TableHead scope="col" className="text-right">{t("stats.speedFirst")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {models.map(m => (
-                <tr key={m.model}>
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
+                <TableRow key={m.model}>
+                  <TableHead scope="row" className={ROW_HEAD}>
                     <span className="font-mono text-code [overflow-wrap:anywhere]">{m.model}</span>
                     <span className="block text-xs text-muted-foreground">{t("stats.speedRequests", { n: m.requests })}</span>
-                  </th>
-                  <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">{tps(m.writeTps)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{tps(m.readTps)}</td>
-                  <td className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.firstTokenMs == null ? "–" : quick(m.firstTokenMs)}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">{tps(m.writeTps)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{tps(m.readTps)}</TableCell>
+                  <TableCell className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.firstTokenMs == null ? "–" : quick(m.firstTokenMs)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Bars title={t("stats.speedChart", { model: main.model })} summary={tps(main.writeTps)} points={points} color="var(--color-working)" tick={String} />
       </div>
@@ -939,29 +940,29 @@ function CacheLost({ drops }: Readonly<{ drops: StatsData["cacheDrops"] }>) {
     <div className="space-y-2">
       <p className="max-w-prose text-sm font-medium">{t("stats.cacheLost", { n: drops.count, tokens: compact(drops.tokens), checked: drops.checked })}</p>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className={TH}>{t("stats.cacheLostCause")}</th>
-              <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.cacheLostTimes")}</th>
-              <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.cacheLostTokens")}</th>
-              <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.cacheLostTime")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b">
+              <TableHead scope="col">{t("stats.cacheLostCause")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.cacheLostTimes")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.cacheLostTokens")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.cacheLostTime")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map(c => (
-              <tr key={c}>
-                <th scope="row" className="py-2 pr-3 text-left font-normal">
+              <TableRow key={c}>
+                <TableHead scope="row" className={ROW_HEAD}>
                   {t(`stats.cacheCause.${c}`)}
                   <span className="block text-xs text-muted-foreground">{t(`stats.cacheCause.${c}.note`)}</span>
-                </th>
-                <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">{drops.byCause[c].count}</td>
-                <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(drops.byCause[c].tokens)}</td>
-                <td className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{drops.byCause[c].ms ? duration(drops.byCause[c].ms) : "–"}</td>
-              </tr>
+                </TableHead>
+                <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">{drops.byCause[c].count}</TableCell>
+                <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(drops.byCause[c].tokens)}</TableCell>
+                <TableCell className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{drops.byCause[c].ms ? duration(drops.byCause[c].ms) : "–"}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <p className="max-w-prose text-xs text-muted-foreground">{t("stats.cacheLostNote")}</p>
     </div>

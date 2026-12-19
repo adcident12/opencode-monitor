@@ -1,12 +1,13 @@
 "use client"
 
 import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { compact } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
 import { useSetup } from "@/lib/live"
 import type { SetupReport } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { Chapter, H3, SUB, TAB, TH } from "./section"
+import { Chapter, H3, SUB, TAB, ROW_HEAD } from "./section"
 import { Dot } from "./state"
 
 /**
@@ -61,32 +62,32 @@ export function Setup({ active }: Readonly<{ active: boolean }>) {
         {report.models.length === 0 && <p className="py-2 text-sm text-muted-foreground">{t("setup.noModels")}</p>}
         {report.models.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th scope="col" className={TH}>{t("stats.speedModel")}</th>
-                  <th scope="col" className={cn(TH, "text-right")}>{t("setup.context")}</th>
-                  <th scope="col" className={cn(TH, "text-right")}>{t("setup.output")}</th>
-                  <th scope="col" className={cn(TH, "text-right")}>{t("setup.compactAt")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b">
+                  <TableHead scope="col">{t("stats.speedModel")}</TableHead>
+                  <TableHead scope="col" className="text-right">{t("setup.context")}</TableHead>
+                  <TableHead scope="col" className="text-right">{t("setup.output")}</TableHead>
+                  <TableHead scope="col" className="text-right">{t("setup.compactAt")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {report.models.map(m => (
-                  <tr key={m.id}>
-                    <th scope="row" className="py-2 pr-3 text-left font-normal">
+                  <TableRow key={m.id}>
+                    <TableHead scope="row" className={ROW_HEAD}>
                       <span className="font-mono text-code [overflow-wrap:anywhere]">{m.id}</span>
                       <span className="block text-xs text-muted-foreground">
                         {t("stats.speedRequests", { n: m.requests })}
                         {m.source === "monitor" && <> · {t("setup.fromMonitor")}</>}
                       </span>
-                    </th>
-                    <td className={cn("py-2 pr-3 text-right tabular-nums whitespace-nowrap", m.context == null && "text-waiting")}>{m.context == null ? t("setup.limitUnknown") : compact(m.context)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{m.output == null ? "–" : compact(m.output)}</td>
-                    <td className="py-2 text-right font-medium tabular-nums">{m.compactAt == null ? "–" : compact(m.compactAt)}</td>
-                  </tr>
+                    </TableHead>
+                    <TableCell className={cn("text-right tabular-nums whitespace-nowrap", m.context == null && "text-waiting")}>{m.context == null ? t("setup.limitUnknown") : compact(m.context)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">{m.output == null ? "–" : compact(m.output)}</TableCell>
+                    <TableCell className="py-2 text-right font-medium tabular-nums">{m.compactAt == null ? "–" : compact(m.compactAt)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         <p className="pt-2 text-xs text-muted-foreground">
@@ -146,29 +147,29 @@ function Sent({ report }: Readonly<{ report: SetupReport }>) {
         <p className="text-sm text-muted-foreground">{t("setup.recentNone")}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b">
-                <th scope="col" className={TH}>{t("setup.recentWhen")}</th>
-                <th scope="col" className={TH}>{t("setup.recentWhat")}</th>
-                <th scope="col" className={TH}>{t("setup.desktop")}</th>
-                <th scope="col" className={TH}>{t("setup.discord")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b">
+                <TableHead scope="col">{t("setup.recentWhen")}</TableHead>
+                <TableHead scope="col">{t("setup.recentWhat")}</TableHead>
+                <TableHead scope="col">{t("setup.desktop")}</TableHead>
+                <TableHead scope="col">{t("setup.discord")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {report.notify.recent.map((n, i) => (
-                <tr key={`${n.t}-${i}`}>
-                  <td className="py-2 pr-3 text-xs tabular-nums whitespace-nowrap text-muted-foreground">{when.format(n.t)}</td>
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
+                <TableRow key={`${n.t}-${i}`}>
+                  <TableCell className="text-xs tabular-nums whitespace-nowrap text-muted-foreground">{when.format(n.t)}</TableCell>
+                  <TableHead scope="row" className={ROW_HEAD}>
                     {n.title}
                     <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{n.subject}</span>
-                  </th>
-                  <td className="py-2 pr-3 whitespace-nowrap">{outcome(n.desktop)}</td>
-                  <td className="py-2 whitespace-nowrap">{outcome(n.discord)}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell className="whitespace-nowrap">{outcome(n.desktop)}</TableCell>
+                  <TableCell className="py-2 whitespace-nowrap">{outcome(n.discord)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>
