@@ -126,9 +126,9 @@ function Row({ session: s, now }: Readonly<{ session: TaskSession; now: number }
             ))}
           </ul>
           {(hidden > 0 || all) && s.left.length > SHOWN_ITEMS && (
-            <button type="button" onClick={() => setAll(v => !v)} className="rounded-sm text-xs text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            <Button variant="quiet" size="inline" className="self-start text-xs" onClick={() => setAll(v => !v)}>
               {all ? t("tasks.less") : t("tasks.more", { n: hidden })}
-            </button>
+            </Button>
           )}
           {all && s.more > 0 && <p className="text-xs text-muted-foreground">{t("tasks.more", { n: s.more })}</p>}
         </div>

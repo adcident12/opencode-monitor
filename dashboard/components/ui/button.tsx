@@ -17,6 +17,10 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // A quiet text link: muted until hovered, the page's way to "show all" or go to another tab.
+        quiet: "font-normal text-muted-foreground underline-offset-4 hover:text-foreground hover:underline",
+        // No colours of its own: for a control drawn by what is inside it (the ship's stations).
+        plain: "font-normal",
       },
       size: {
         default:
@@ -30,6 +34,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        // Sized by its text, no padding: a link inside a line or a row.
+        inline: "h-auto gap-1 rounded-sm p-0",
       },
     },
     defaultVariants: {

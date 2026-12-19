@@ -43,7 +43,7 @@ describe("only shadcn elements outside components/ui", () => {
     ["native table", /<table\b/],
     ["native button", /<button\b/],
     ["native label", /<label\b/],
-    ["native link", /<a\s/],
+    ["native link (one styled by buttonVariants is shadcn)", /<a\s(?![^>]*className=\{(?:cn\()?buttonVariants)/],
     ["recharts without ChartContainer", /<ResponsiveContainer\b|from "recharts"[\s\S]*<Tooltip\b/],
     ["hand-made pill", /rounded-full (border|bg-)[^"]*\bpx-1/],
     ["hand-made bar", /rounded-full bg-muted/],

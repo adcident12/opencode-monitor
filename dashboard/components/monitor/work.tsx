@@ -4,7 +4,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { compact, duration, money, rough } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
 import type { Stats } from "@/lib/types"
-import { cn } from "@/lib/utils"
 import { Facts, H3, SUB, ROW_HEAD } from "./section"
 import { Hint } from "./hint"
 

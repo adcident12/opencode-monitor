@@ -1,6 +1,7 @@
 "use client"
 
 import { RotateCcwIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { crewAt, momentsOf, playedOf, rowsOf, tagOf, TALLY_ORDER, tallyOf, type Bridge, type CrewMember } from "@/lib/bridge"
@@ -165,8 +166,7 @@ function Stations({ bridge, crew, play, now, frame, clock, onOpen }: Readonly<{ 
                       <span className="text-background/70">{t("bridge.open")}</span>
                     </span>
                   }
-                  render={<button type="button" onClick={() => onOpen(replay.session.id)} aria-label={t("bridge.station", { title, state: t(`state.${state}`) })} />}
-                  className="group relative block size-full cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  render={<Button variant="plain" size="inline" className="group relative block size-full cursor-pointer focus-visible:ring-white" onClick={() => onOpen(replay.session.id)} aria-label={t("bridge.station", { title, state: t(`state.${state}`) })} />}
                 >
                   {bubble && (
                     <span className={cn("absolute top-0 left-1/2 max-w-full -translate-x-1/2 truncate px-1.5 py-px text-[clamp(0.625rem,1.4vw,0.75rem)] leading-snug font-medium text-[#0d1022] shadow-[0_-2px_0_#0d1022,0_2px_0_#0d1022,-2px_0_0_#0d1022,2px_0_0_#0d1022]", BUBBLE_BG[state])}>
@@ -206,10 +206,10 @@ function CrewRow({ member, tag, now, onOpen }: Readonly<{ member: CrewMember; ta
         <span className="sm:hidden">
           <StateBadge state={state} label={t(`state.${state}`)} />
         </span>
-        <button type="button" onClick={() => onOpen(replay.session.id)} aria-label={t("bridge.openOf", { title: replay.session.title || replay.session.id })} className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        <Button variant="quiet" size="inline" onClick={() => onOpen(replay.session.id)} aria-label={t("bridge.openOf", { title: replay.session.title || replay.session.id })}>
           <RotateCcwIcon aria-hidden className="size-3.5" />
           <span className="hidden sm:inline">{t("links.replay")}</span>
-        </button>
+        </Button>
       </span>
     </li>
   )

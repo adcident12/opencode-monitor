@@ -70,8 +70,7 @@ function Effort({ rows, selected, onSelect }: Readonly<{ rows: Stats["sessions"]
                   <Hint
                     label={r.title || r.id}
                     onlyWhenCut
-                    render={<button type="button" onClick={() => onSelect(r.id === selected ? null : r.id)} aria-pressed={r.id === selected} />}
-                    className="block w-full truncate rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                    render={<Button variant="quiet" size="inline" className="block w-full truncate text-left text-foreground" onClick={() => onSelect(r.id === selected ? null : r.id)} aria-pressed={r.id === selected} />}
                   >
                     {r.title || r.id}
                   </Hint>
@@ -97,9 +96,9 @@ function Effort({ rows, selected, onSelect }: Readonly<{ rows: Stats["sessions"]
         </Table>
       </div>
       {!selected && !all && picked.length > EFFORT_ROWS && (
-        <button type="button" onClick={() => setAll(true)} className="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        <Button variant="quiet" size="inline" className="self-start" onClick={() => setAll(true)}>
           {t("stats.showAll", { n: picked.length - EFFORT_ROWS })}
-        </button>
+        </Button>
       )}
       </div>
     </Chapter>

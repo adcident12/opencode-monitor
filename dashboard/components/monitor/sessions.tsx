@@ -2,6 +2,7 @@
 
 import { ChartColumnIcon, HistoryIcon, RotateCcwIcon } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { clock, duration, rough } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
@@ -31,22 +32,21 @@ function Project({ session }: Readonly<{ session: Session }>) {
 /** Jumps to this session's own figures and record of state changes. */
 function SessionLinks({ session, history, footer = false }: Readonly<{ session: Session; history: boolean; footer?: boolean }>) {
   const { t } = useI18n()
-  const link = "inline-flex items-center gap-1 rounded-sm underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
   // A subagent has no entries of its own; its parent's cover it.
   const id = session.parentId ?? session.id
   return (
     <nav aria-label={t("links.label", { title: session.title || session.id })} className={cn("flex gap-4 text-xs text-muted-foreground", footer && "justify-end border-t border-border/70 pt-3")}>
-      <a href={`#stats/${id}`} className={link}>
+      <a href={`#stats/${id}`} className={cn(buttonVariants({ variant: "quiet", size: "inline" }), "text-xs")}>
         <ChartColumnIcon aria-hidden className="size-3.5" />
         {t("links.stats")}
       </a>
       {history && (
-        <a href={`#history/${id}`} className={link}>
+        <a href={`#history/${id}`} className={cn(buttonVariants({ variant: "quiet", size: "inline" }), "text-xs")}>
           <HistoryIcon aria-hidden className="size-3.5" />
           {t("links.history")}
         </a>
       )}
-      <a href={`#replay/${id}`} className={link}>
+      <a href={`#replay/${id}`} className={cn(buttonVariants({ variant: "quiet", size: "inline" }), "text-xs")}>
         <RotateCcwIcon aria-hidden className="size-3.5" />
         {t("links.replay")}
       </a>

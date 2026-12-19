@@ -318,9 +318,9 @@ function Jump({ shown }: Readonly<{ shown: GroupId[] }>) {
     <nav aria-label={t("stats.jump")} className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
       <span className="px-2 text-muted-foreground">{t("stats.jump")}</span>
       {shown.map(id => (
-        <button key={id} type="button" onClick={() => go(id)} className="rounded-md px-2 py-1 text-foreground/80 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <Button key={id} variant="ghost" size="sm" className="font-normal text-foreground/80" onClick={() => go(id)}>
           {t(`stats.group.${id}`)}
-        </button>
+        </Button>
       ))}
     </nav>
   )
@@ -484,9 +484,9 @@ function Takeaways({ items }: Readonly<{ items: Takeaway[] }>) {
               {item.since != null && t("takeaways.since", item.vars)}
               {t(`takeaways.${item.id}`, item.vars)}
             </p>
-            <button type="button" onClick={() => goTo(item.anchor)} className="self-start rounded-sm text-sm whitespace-nowrap sm:self-auto text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            <Button variant="quiet" size="inline" className="self-start sm:self-auto" onClick={() => goTo(item.anchor)}>
               {t("takeaways.details")}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -531,9 +531,9 @@ function Ranked({ title, note, empty, shortBy, children }: Readonly<{ title: str
       </div>
       {children.length ? <ol className="divide-y border-y">{shown}</ol> : <p className="text-sm text-muted-foreground">{empty}</p>}
       {hidden > 0 && (
-        <button type="button" onClick={() => setAll(true)} className="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        <Button variant="quiet" size="inline" className="self-start" onClick={() => setAll(true)}>
           {t("stats.showAll", { n: hidden })}
-        </button>
+        </Button>
       )}
     </section>
   )
