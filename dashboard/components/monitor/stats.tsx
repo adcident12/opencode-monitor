@@ -1,9 +1,13 @@
 "use client"
 
 import { useState } from "react"
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { Progress } from "@/components/ui/progress"
+import { Badge } from "@/components/ui/badge"
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts"
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { DownloadIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { dailyCsv, download } from "@/lib/csv"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -15,10 +19,13 @@ import type { BudgetStanding, ConfigChange, CostReport, DayStats, McpStat, Perio
 import { cn } from "@/lib/utils"
 import { Code } from "./details"
 import { Hint, TIP } from "./hint"
-import { Chapter, GRID, H3, SUB, TAB, TH } from "./section"
+import { Chapter, GRID, H3, SUB, TAB, ROW_HEAD } from "./section"
 import { Agents, Files, Permissions, Plans, TimeSplit, Turns } from "./work"
 import { ReplayLink } from "./replay-link"
 import { SessionFilter } from "./session-filter"
+import { ComparePicker, dayOf, useSplittable } from "./day-picker"
+// shadcn's chart tooltip in the look of every other tooltip on the page (TIP).
+const CHART_TIP = cn(TIP, "min-w-0 gap-0.5 rounded-md border-transparent")
 
 const RANGES = [7, 14, 30] as const
 // A ranked row: the figure, what it was, and when and where, each in its own column so nothing wraps under another.
@@ -57,7 +64,7 @@ export function Stats({ session, onSession }: Readonly<{ session: string | null;
         </Select>
         <SessionFilter value={session} onChange={onSession} sessions={choices} current={stats?.session} />
           {session && <ReplayLink id={session} />}
-          <SplitPicker value={split} onChange={setSplit} days={days} changed={changes.map(c => dayOf(c.t))} />
+          <ComparePicker value={split} onChange={setSplit} days={days} changed={changes.map(c => dayOf(c.t))} />
           <Button
             variant="outline"
             size="sm"
@@ -80,21 +87,6 @@ export function Stats({ session, onSession }: Readonly<{ session: string | null;
       {stats && <Figures stats={stats} />}
     </div>
   )
-}
-
-const NO_SPLIT = "none"
-
-/** Local calendar day, as the server names its day buckets. */
-const dayOf = (t: number) => {
-  const d = new Date(t)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-}
-
-/** The days a period can be split at, newest first: every day but the first, at noon. */
-function useSplittable(days: number) {
-  // Lazy initial state: the list of days is fixed when it is first needed, and reading the clock during render is not pure.
-  const [today] = useState(() => new Date().setHours(12, 0, 0, 0))
-  return Array.from({ length: days - 1 }, (_, i) => today - i * 86_400_000)
 }
 
 const SHOWN_CHANGES = 3
@@ -165,34 +157,6 @@ function ConfigChanges({ changes, days, split, onCompare }: Readonly<{ changes: 
   )
 }
 
-/** Picks the day a setting was changed. The first day of the period would leave nothing before it. */
-function SplitPicker({ value, onChange, days, changed }: Readonly<{ value: string | null; onChange: (day: string | null) => void; days: number; changed: string[] }>) {
-  const { t, lang } = useI18n()
-  const label = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" })
-  const splittable = useSplittable(days)
-  // A day OpenCode's settings changed on is the day most worth splitting at, so it says so.
-  const choices = splittable.map(at => {
-    const from = t("compare.from", { day: label.format(at) })
-    return { value: dayOf(at), label: changed.includes(dayOf(at)) ? t("config.mark", { day: from }) : from }
-  })
-  const items = [{ value: NO_SPLIT, label: t("compare.off") }, ...choices]
-
-  return (
-    <Select value={value ?? NO_SPLIT} onValueChange={next => onChange(!next || next === NO_SPLIT ? null : String(next))} items={items}>
-      <SelectTrigger size="sm" aria-label={t("compare.label")} className="min-w-40">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map(item => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
 type Metric = { key: keyof PeriodSummary; better: "lower" | "higher" | null; show: (n: number) => string }
 
 /**
@@ -227,36 +191,36 @@ function Compare({ compare }: Readonly<{ compare: NonNullable<StatsData["compare
         <p className="text-xs text-muted-foreground">{t("compare.note")}</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className={TH} />
-              <th scope="col" className={cn(TH, "text-right")}>{t("compare.before", { days: before.days, sessions: before.sessions })}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("compare.after", { days: after.days, sessions: after.sessions })}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("compare.change")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b">
+              <TableHead scope="col" />
+              <TableHead scope="col" className="text-right">{t("compare.before", { days: before.days, sessions: before.sessions })}</TableHead>
+              <TableHead scope="col" className="text-right">{t("compare.after", { days: after.days, sessions: after.sessions })}</TableHead>
+              <TableHead scope="col" className="text-right">{t("compare.change")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {metrics.map(m => {
               const a = before[m.key]
               const b = after[m.key]
               if (a == null && b == null) return null
               return (
-                <tr key={m.key}>
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
+                <TableRow key={m.key}>
+                  <TableHead scope="row" className={ROW_HEAD}>
                     {t(`compare.metric.${m.key}`)}
                     {(m.key === "writeTps" || m.key === "firstTokenMs") && compare.model && <span className="block font-mono text-xs text-muted-foreground">{compare.model}</span>}
-                  </th>
-                  <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{a == null ? "–" : m.show(a)}</td>
-                  <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">{b == null ? "–" : m.show(b)}</td>
-                  <td className="py-2 text-right whitespace-nowrap">
+                  </TableHead>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{a == null ? "–" : m.show(a)}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">{b == null ? "–" : m.show(b)}</TableCell>
+                  <TableCell className="py-2 text-right whitespace-nowrap">
                     <Change before={a} after={b} better={m.better} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {thin && <p className="text-xs text-waiting">{t("compare.thin")}</p>}
     </section>
@@ -317,9 +281,9 @@ function Jump({ shown }: Readonly<{ shown: GroupId[] }>) {
     <nav aria-label={t("stats.jump")} className="-mx-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
       <span className="px-2 text-muted-foreground">{t("stats.jump")}</span>
       {shown.map(id => (
-        <button key={id} type="button" onClick={() => go(id)} className="rounded-md px-2 py-1 text-foreground/80 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+        <Button key={id} variant="ghost" size="sm" className="font-normal text-foreground/80" onClick={() => go(id)}>
           {t(`stats.group.${id}`)}
-        </button>
+        </Button>
       ))}
     </nav>
   )
@@ -479,13 +443,13 @@ function Takeaways({ items }: Readonly<{ items: Takeaway[] }>) {
         {items.map(item => (
           <li key={item.id} className="flex flex-col gap-x-4 gap-y-1 py-2.5 sm:flex-row sm:items-baseline">
             <p className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-              {item.tone === "act" && <span className="mr-2 inline-block rounded-full border border-waiting/50 px-1.5 text-2xs leading-5 whitespace-nowrap text-waiting">{t("takeaways.act")}</span>}
+              {item.tone === "act" && <Badge variant="warning" className="mr-2 align-middle">{t("takeaways.act")}</Badge>}
               {item.since != null && t("takeaways.since", item.vars)}
               {t(`takeaways.${item.id}`, item.vars)}
             </p>
-            <button type="button" onClick={() => goTo(item.anchor)} className="self-start rounded-sm text-sm whitespace-nowrap sm:self-auto text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            <Button variant="quiet" size="inline" className="self-start sm:self-auto" onClick={() => goTo(item.anchor)}>
               {t("takeaways.details")}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -530,9 +494,9 @@ function Ranked({ title, note, empty, shortBy, children }: Readonly<{ title: str
       </div>
       {children.length ? <ol className="divide-y border-y">{shown}</ol> : <p className="text-sm text-muted-foreground">{empty}</p>}
       {hidden > 0 && (
-        <button type="button" onClick={() => setAll(true)} className="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        <Button variant="quiet" size="inline" className="self-start" onClick={() => setAll(true)}>
           {t("stats.showAll", { n: hidden })}
-        </button>
+        </Button>
       )}
     </section>
   )
@@ -589,30 +553,30 @@ function Costs({ costs }: Readonly<{ costs: CostReport }>) {
           <h3 className={H3}>{t("stats.costModels")}</h3>
           {costs.models.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th scope="col" className={TH}>{t("stats.speedModel")}</th>
-                    <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.costRequests")}</th>
-                    <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.costTokens")}</th>
-                    <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.costCost")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b">
+                    <TableHead scope="col">{t("stats.speedModel")}</TableHead>
+                    <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.costRequests")}</TableHead>
+                    <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.costTokens")}</TableHead>
+                    <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.costCost")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {costs.models.map(m => (
-                    <tr key={m.model}>
-                      <th scope="row" className="py-2 pr-3 text-left font-normal">
+                    <TableRow key={m.model}>
+                      <TableHead scope="row" className={ROW_HEAD}>
                         <Hint label={m.model} onlyWhenCut className="block max-w-[14rem] truncate font-mono text-code">
                           {m.model}
                         </Hint>
-                      </th>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.requests}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(m.tokens)}</td>
-                      <td className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{money(m.cost)}</td>
-                    </tr>
+                      </TableHead>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.requests}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(m.tokens)}</TableCell>
+                      <TableCell className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{money(m.cost)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t("stats.costNone")}</p>
@@ -674,6 +638,7 @@ function Bars({ title, summary, points, color, tick, monthly = false, axis = 44 
   const label = new Intl.DateTimeFormat(lang, monthly ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" })
   // Midday, mid-month: a day or month whatever the time zone.
   const data = points.map(p => ({ ...p, label: label.format(new Date(`${monthly ? p.date + "-15" : p.date}T12:00:00`)) }))
+  const config: ChartConfig = { value: { label: title, color } }
 
   return (
     <section className={SUB}>
@@ -681,29 +646,18 @@ function Bars({ title, summary, points, color, tick, monthly = false, axis = 44 
         <h3 className={cn(H3, "min-w-0 [overflow-wrap:anywhere]")}>{title}</h3>
         <span className="text-sm tabular-nums text-muted-foreground">{summary}</span>
       </div>
-      <div className="h-48" role="img" aria-label={title}>
-        <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={config} className="aspect-auto h-48 w-full" role="img" aria-label={title}>
           <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -18 }} barCategoryGap={data.length > 14 ? 2 : 6}>
             <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="0" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} />
             <YAxis tickLine={false} axisLine={false} width={axis} allowDecimals={false} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} tickFormatter={tick} />
-            <Tooltip
+            <ChartTooltip
               cursor={{ fill: "var(--color-muted)", opacity: 0.6 }}
-              content={({ active, payload }) => {
-                const item = payload?.[0]?.payload as (typeof data)[number] | undefined
-                if (!active || !item) return null
-                return (
-                  <div className={TIP}>
-                    <p className="text-background/70">{item.label}</p>
-                    <p className="font-medium tabular-nums">{item.text}</p>
-                  </div>
-                )
-              }}
+              content={<ChartTooltipContent hideIndicator className={CHART_TIP} labelClassName="font-normal text-background/70" labelFormatter={(_, payload) => (payload?.[0]?.payload as (typeof data)[number] | undefined)?.label} formatter={(_, __, item) => <span className="font-medium tabular-nums">{(item.payload as (typeof data)[number]).text}</span>} />}
             />
-            <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+            <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
           </BarChart>
-        </ResponsiveContainer>
-      </div>
+      </ChartContainer>
       <NumbersTable rows={data.map(d => [d.label, d.text])} />
     </section>
   )
@@ -714,20 +668,20 @@ function NumbersTable({ rows }: Readonly<{ rows: [string, string][] }>) {
   const { t } = useI18n()
   return (
     <Collapsible>
-      <CollapsibleTrigger className="text-xs text-muted-foreground underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">{t("stats.showNumbers")}</CollapsibleTrigger>
+      <CollapsibleTrigger render={<Button variant="quiet" size="inline" className="text-xs" />}>{t("stats.showNumbers")}</CollapsibleTrigger>
       <CollapsibleContent>
-        <table className="mt-2 w-full text-xs">
-          <tbody className="divide-y">
+        <Table className="mt-2 text-xs">
+          <TableBody>
             {rows.map(([day, value]) => (
-              <tr key={day}>
-                <th scope="row" className="py-1 text-left font-normal text-muted-foreground">
+              <TableRow key={day}>
+                <TableHead scope="row" className="py-1 whitespace-normal">
                   {day}
-                </th>
-                <td className="py-1 text-right tabular-nums">{value}</td>
-              </tr>
+                </TableHead>
+                <TableCell className="py-1 text-right tabular-nums">{value}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </CollapsibleContent>
     </Collapsible>
   )
@@ -752,9 +706,7 @@ function ToolUse({ stats }: Readonly<{ stats: StatsData }>) {
             <Hint label={x.tool} onlyWhenCut className="truncate font-mono text-code">
               {x.tool}
             </Hint>
-            <span className="h-2 rounded-full bg-muted" aria-hidden>
-              <span className="block h-full rounded-full bg-working/70" style={{ width: `${(x.count / max) * 100}%` }} />
-            </span>
+            <Progress value={(x.count / max) * 100} aria-hidden trackClassName="h-2" indicatorClassName="bg-working/70" />
             <span className="tabular-nums text-muted-foreground">
               {x.count}
               {x.errors > 0 && <span className="text-error"> · {t("stats.errors", { n: x.errors })}</span>}
@@ -778,6 +730,7 @@ function Context({ stats }: Readonly<{ stats: StatsData }>) {
   const time = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })
   const data = context.points.map((p, i) => ({ i, tokens: p.tokens, t: p.t }))
   const peakPct = context.limit ? Math.round((context.peak / context.limit) * 100) : null
+  const config: ChartConfig = { tokens: { label: t("stats.context"), color: "var(--color-working)" } }
 
   return (
     <section className={SUB}>
@@ -793,31 +746,20 @@ function Context({ stats }: Readonly<{ stats: StatsData }>) {
           {peakPct == null ? t("stats.contextPeak", { n: compact(context.peak) }) : t("stats.contextPeakOf", { n: compact(context.peak), limit: compact(context.limit!), pct: peakPct })}
         </span>
       </div>
-      <div className="h-52" role="img" aria-label={t("stats.context")}>
-        <ResponsiveContainer width="100%" height="100%">
+      <ChartContainer config={config} className="aspect-auto h-52 w-full" role="img" aria-label={t("stats.context")}>
           <AreaChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: -8 }}>
             <CartesianGrid vertical={false} stroke="var(--color-border)" />
             <XAxis dataKey="i" type="number" domain={[0, data.length - 1]} tickLine={false} axisLine={false} tick={false} height={6} />
             <YAxis tickLine={false} axisLine={false} width={52} domain={[0, context.limit ?? "auto"]} tick={{ fill: "var(--color-muted-foreground)", fontSize: 12 }} tickFormatter={v => compact(Number(v))} />
-            <Tooltip
+            <ChartTooltip
               cursor={{ stroke: "var(--color-muted-foreground)", strokeOpacity: 0.4 }}
-              content={({ active, payload }) => {
-                const item = payload?.[0]?.payload as (typeof data)[number] | undefined
-                if (!active || !item) return null
-                return (
-                  <div className={TIP}>
-                    <p className="text-background/70">{time.format(item.t)}</p>
-                    <p className="font-medium tabular-nums">{t("stats.contextTokens", { n: compact(item.tokens) })}</p>
-                  </div>
-                )
-              }}
+              content={<ChartTooltipContent hideIndicator className={CHART_TIP} labelClassName="font-normal text-background/70" labelFormatter={(_, payload) => { const item = payload?.[0]?.payload as (typeof data)[number] | undefined; return item ? time.format(item.t) : null }} formatter={(_, __, item) => <span className="font-medium tabular-nums">{t("stats.contextTokens", { n: compact((item.payload as (typeof data)[number]).tokens) })}</span>} />}
             />
             {context.compactAt != null && <ReferenceLine y={context.compactAt} stroke="var(--color-stuck)" strokeOpacity={0.7} strokeDasharray="2 4" />}
             {context.compactions.map(c => c.at != null && <ReferenceLine key={c.t} x={c.at} stroke="var(--color-waiting)" strokeDasharray="4 3" />)}
-            <Area dataKey="tokens" type="stepAfter" stroke="var(--color-working)" fill="var(--color-working)" fillOpacity={0.18} strokeWidth={1.5} isAnimationActive={false} />
+            <Area dataKey="tokens" type="stepAfter" stroke="var(--color-tokens)" fill="var(--color-tokens)" fillOpacity={0.18} strokeWidth={1.5} isAnimationActive={false} />
           </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      </ChartContainer>
       {context.compactions.length > 0 ? (
         <ol className="divide-y border-y text-sm">
           {context.compactions.map(c => (
@@ -855,29 +797,29 @@ function Speed({ stats }: Readonly<{ stats: StatsData }>) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b">
-                <th scope="col" className={TH}>{t("stats.speedModel")}</th>
-                <th scope="col" className={cn(TH, "text-right")}>{t("stats.speedWrite")}</th>
-                <th scope="col" className={cn(TH, "text-right")}>{t("stats.speedRead")}</th>
-                <th scope="col" className={cn(TH, "text-right")}>{t("stats.speedFirst")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b">
+                <TableHead scope="col">{t("stats.speedModel")}</TableHead>
+                <TableHead scope="col" className="text-right">{t("stats.speedWrite")}</TableHead>
+                <TableHead scope="col" className="text-right">{t("stats.speedRead")}</TableHead>
+                <TableHead scope="col" className="text-right">{t("stats.speedFirst")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {models.map(m => (
-                <tr key={m.model}>
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">
+                <TableRow key={m.model}>
+                  <TableHead scope="row" className={ROW_HEAD}>
                     <span className="font-mono text-code [overflow-wrap:anywhere]">{m.model}</span>
                     <span className="block text-xs text-muted-foreground">{t("stats.speedRequests", { n: m.requests })}</span>
-                  </th>
-                  <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">{tps(m.writeTps)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{tps(m.readTps)}</td>
-                  <td className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.firstTokenMs == null ? "–" : quick(m.firstTokenMs)}</td>
-                </tr>
+                  </TableHead>
+                  <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">{tps(m.writeTps)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{tps(m.readTps)}</TableCell>
+                  <TableCell className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{m.firstTokenMs == null ? "–" : quick(m.firstTokenMs)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Bars title={t("stats.speedChart", { model: main.model })} summary={tps(main.writeTps)} points={points} color="var(--color-working)" tick={String} />
       </div>
@@ -939,29 +881,29 @@ function CacheLost({ drops }: Readonly<{ drops: StatsData["cacheDrops"] }>) {
     <div className="space-y-2">
       <p className="max-w-prose text-sm font-medium">{t("stats.cacheLost", { n: drops.count, tokens: compact(drops.tokens), checked: drops.checked })}</p>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className={TH}>{t("stats.cacheLostCause")}</th>
-              <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.cacheLostTimes")}</th>
-              <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.cacheLostTokens")}</th>
-              <th scope="col" className={cn(TH, "text-right whitespace-nowrap")}>{t("stats.cacheLostTime")}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b">
+              <TableHead scope="col">{t("stats.cacheLostCause")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.cacheLostTimes")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.cacheLostTokens")}</TableHead>
+              <TableHead scope="col" className="text-right whitespace-nowrap">{t("stats.cacheLostTime")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map(c => (
-              <tr key={c}>
-                <th scope="row" className="py-2 pr-3 text-left font-normal">
+              <TableRow key={c}>
+                <TableHead scope="row" className={ROW_HEAD}>
                   {t(`stats.cacheCause.${c}`)}
                   <span className="block text-xs text-muted-foreground">{t(`stats.cacheCause.${c}.note`)}</span>
-                </th>
-                <td className="py-2 pr-3 text-right font-medium tabular-nums whitespace-nowrap">{drops.byCause[c].count}</td>
-                <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(drops.byCause[c].tokens)}</td>
-                <td className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{drops.byCause[c].ms ? duration(drops.byCause[c].ms) : "–"}</td>
-              </tr>
+                </TableHead>
+                <TableCell className="text-right font-medium tabular-nums whitespace-nowrap">{drops.byCause[c].count}</TableCell>
+                <TableCell className="text-right tabular-nums whitespace-nowrap text-muted-foreground">{compact(drops.byCause[c].tokens)}</TableCell>
+                <TableCell className="py-2 text-right tabular-nums whitespace-nowrap text-muted-foreground">{drops.byCause[c].ms ? duration(drops.byCause[c].ms) : "–"}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <p className="max-w-prose text-xs text-muted-foreground">{t("stats.cacheLostNote")}</p>
     </div>
@@ -1055,7 +997,7 @@ function McpRow({ server: m, when }: Readonly<{ server: McpStat; when: Intl.Date
 }
 
 function Tag({ tone, children }: Readonly<{ tone?: "warn"; children: React.ReactNode }>) {
-  return <span className={cn("rounded-full border px-1.5 text-2xs leading-5 whitespace-nowrap text-muted-foreground", tone === "warn" && "border-waiting/50 text-waiting")}>{children}</span>
+  return <Badge variant={tone === "warn" ? "warning" : "outline"} className={cn(tone !== "warn" && "text-muted-foreground")}>{children}</Badge>
 }
 
 function Loading() {

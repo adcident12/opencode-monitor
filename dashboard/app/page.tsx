@@ -1,6 +1,7 @@
 "use client"
 
 import { ChartColumnIcon, HistoryIcon, LayoutListIcon, ListTodoIcon, RadioIcon, RocketIcon, RotateCcwIcon, SettingsIcon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { useEffect, useState } from "react"
 import { UpdateBanner } from "@/components/monitor/update-banner"
 import { Environment } from "@/components/monitor/environment"
@@ -16,6 +17,7 @@ import { Ship } from "@/components/monitor/ship"
 import { Stats } from "@/components/monitor/stats"
 import { Tasks } from "@/components/monitor/tasks"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CentralProvider } from "@/lib/central"
 import { childrenOf, groupByUrgency } from "@/lib/format"
@@ -98,7 +100,7 @@ export default function Page() {
             <RadioIcon aria-hidden />
             {t("tab.now")}
             {/* From another tab, still show that something needs you. */}
-            {tab !== "now" && attention.length > 0 && <span className="rounded-full bg-waiting px-1.5 text-xs font-semibold tabular-nums text-background">{attention.length}</span>}
+            {tab !== "now" && attention.length > 0 && <Badge variant="attention">{attention.length}</Badge>}
           </TabsTrigger>
           <TabsTrigger value="tasks" className={TAB}>
             <ListTodoIcon aria-hidden />
@@ -215,24 +217,20 @@ function ViewSwitch({ view, onChange }: Readonly<{ view: View; onChange: (view: 
     { value: "ship" as const, label: t("now.view.ship"), Icon: RocketIcon },
   ]
   return (
-    <fieldset className="inline-flex rounded-lg border bg-card p-0.5">
-      <legend className="sr-only">{t("now.view.label")}</legend>
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
+      aria-label={t("now.view.label")}
+      value={[view]}
+      onValueChange={next => next[0] && onChange(next[0] as View)}
+    >
       {options.map(({ value, label, Icon }) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={view === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            view === value ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Icon aria-hidden className="size-4" />
+        <ToggleGroupItem key={value} value={value}>
+          <Icon aria-hidden />
           {label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </fieldset>
+    </ToggleGroup>
   )
 }
 

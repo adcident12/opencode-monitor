@@ -1,10 +1,11 @@
 "use client"
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Progress } from "@/components/ui/progress"
 import { compact, duration, money, rough } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
 import type { Stats } from "@/lib/types"
-import { cn } from "@/lib/utils"
-import { Facts, H3, SUB, TD, TH } from "./section"
+import { Facts, H3, SUB, ROW_HEAD } from "./section"
 import { Hint } from "./hint"
 
 type Work = Stats["work"]
@@ -130,38 +131,36 @@ export function Agents({ work }: Readonly<{ work: Work }>) {
     <section className={SUB}>
       <Heading title={t("work.agents")} note={t("work.agentsNote")} />
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b">
-              <th scope="col" className={TH}>{t("work.agent")}</th>
-              <th scope="col" className={TH}>{t("effort.active")}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("work.requests")}</th>
-              <th scope="col" className={cn(TH, "text-right")}>{t("effort.tokens")}</th>
-              {paid && <th scope="col" className={cn(TH, "text-right")}>{t("effort.cost")}</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-b">
+              <TableHead scope="col">{t("work.agent")}</TableHead>
+              <TableHead scope="col">{t("effort.active")}</TableHead>
+              <TableHead scope="col" className="text-right">{t("work.requests")}</TableHead>
+              <TableHead scope="col" className="text-right">{t("effort.tokens")}</TableHead>
+              {paid && <TableHead scope="col" className="text-right">{t("effort.cost")}</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {agents.map(a => (
-              <tr key={a.agent}>
-                <th scope="row" className={cn(TD, "text-left font-normal")}>
+              <TableRow key={a.agent}>
+                <TableHead scope="row" className={ROW_HEAD}>
                   <span className="font-mono text-code">{a.agent}</span>
                   {a.subagent && <span className="ml-2 text-xs text-muted-foreground">{t("work.subagent")}</span>}
-                </th>
-                <td className={cn(TD, "whitespace-nowrap")}>
+                </TableHead>
+                <TableCell className="whitespace-nowrap">
                   <span className="flex items-center gap-2 tabular-nums">
-                    <span className="hidden h-1.5 w-16 rounded-full bg-muted sm:block" aria-hidden>
-                      <span className="block h-full rounded-full bg-working/70" style={{ width: `${(a.activeMs / max) * 100}%` }} />
-                    </span>
+                    <Progress value={(a.activeMs / max) * 100} aria-hidden className="hidden w-16 sm:flex" trackClassName="h-1.5" indicatorClassName="bg-working/70" />
                     {rough(a.activeMs)}
                   </span>
-                </td>
-                <td className={cn(TD, "text-right tabular-nums text-muted-foreground")}>{a.requests}</td>
-                <td className={cn(TD, "text-right tabular-nums text-muted-foreground")}>{a.tokens ? compact(a.tokens) : "–"}</td>
-                {paid && <td className={cn(TD, "text-right tabular-nums")}>{a.cost > 0 ? money(a.cost) : "–"}</td>}
-              </tr>
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">{a.requests}</TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">{a.tokens ? compact(a.tokens) : "–"}</TableCell>
+                {paid && <TableCell className="text-right tabular-nums">{a.cost > 0 ? money(a.cost) : "–"}</TableCell>}
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </section>
   )
@@ -229,9 +228,7 @@ export function Plans({ work }: Readonly<{ work: Work }>) {
     <section className={SUB}>
       <Heading title={t("work.plans")} note={t("work.plansNote", { n: plans.sessions })} />
       <div className="space-y-1.5">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={t("work.plansDone", { done: plans.completed, total: plans.total, pct })}>
-          <div className="h-full rounded-full bg-finished" style={{ width: `${pct}%` }} />
-        </div>
+        <Progress value={pct} aria-label={t("work.plansDone", { done: plans.completed, total: plans.total, pct })} trackClassName="h-2" indicatorClassName="bg-finished" />
         <p className="text-sm tabular-nums">
           {t("work.plansDone", { done: plans.completed, total: plans.total, pct })}
           {plans.dropped > 0 && <span className="text-waiting"> · {t("work.plansDropped", { n: plans.dropped })}</span>}

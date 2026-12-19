@@ -18,6 +18,10 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // How many sessions need you, on a tab: the waiting colour, solid.
+        attention: "bg-waiting font-semibold text-background tabular-nums",
+        // Something to act on, or a value to watch: the waiting colour, outlined.
+        warning: "border-waiting/50 text-waiting",
       },
     },
     defaultVariants: {

@@ -1,6 +1,7 @@
 "use client"
 
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
+import { Label } from "@/components/ui/label"
 import { useTheme } from "next-themes"
 import { useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
@@ -22,27 +23,37 @@ function connectionKey(connected: boolean, stale: boolean | undefined) {
 }
 
 /** @param tone  what the sessions are doing, shown as the dot of the mark */
+/** Loads the page again; an object so that tests can stand in for it (jsdom cannot navigate). */
+export const page = { reload: () => globalThis.location.reload() }
+
 /** OpenCode Central: which machine the page shows. Kept in a cookie the hub reads for every answer. */
 function MachinePicker({ central }: Readonly<{ central: NonNullable<Snapshot["central"]> }>) {
   const { t } = useI18n()
+  const items = central.machines.map(m => ({ value: m, label: m }))
   return (
-    <label className="inline-flex items-center gap-2 text-sm">
+    <Label className="font-normal">
       <span className="text-muted-foreground">{t("central.machine")}</span>
-      <select
-        className="h-8 rounded-md border border-border bg-background px-2 text-sm"
+      <Select
         value={central.machine}
-        onChange={e => {
-          document.cookie = `ocm_machine=${encodeURIComponent(e.target.value)}; path=/; SameSite=Strict; max-age=31536000`
-          globalThis.location.reload()
+        items={items}
+        onValueChange={next => {
+          if (!next || next === central.machine) return
+          document.cookie = `ocm_machine=${encodeURIComponent(String(next))}; path=/; SameSite=Strict; max-age=31536000`
+          page.reload()
         }}
       >
-        {central.machines.map(m => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
-      </select>
-    </label>
+        <SelectTrigger size="sm" aria-label={t("central.machine")} className="min-w-32">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map(item => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Label>
   )
 }
 

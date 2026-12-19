@@ -52,7 +52,7 @@ async function openBridge(onSession = vi.fn()) {
   await screen.findByRole("heading", { name: /January 15, 2027|15 January 2027/ })
   return onSession
 }
-const seek = (seconds: number) => fireEvent.change(screen.getByRole("slider", { name: "Where in the session" }), { target: { value: String(seconds * 1000) } })
+const seek = (seconds: number) => fireEvent.change(screen.getByLabelText("Where in the session", { selector: "input[type=range]" }), { target: { value: String(seconds * 1000) } })
 
 describe("The whole bridge, played back", () => {
   it("plays the newest day, says it is a replay, and how many sessions it has and leaves off", async () => {

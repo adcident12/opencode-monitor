@@ -2,6 +2,8 @@
 
 import { ChartColumnIcon, HistoryIcon, RocketIcon, UserIcon } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { compact, duration, kilo } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
 import { useReplay, useReplaySessions } from "@/lib/live"
@@ -56,24 +58,21 @@ function ModeSwitch({ whole, onChange }: Readonly<{ whole: boolean; onChange: (w
     { value: true, label: t("replay.mode.bridge"), Icon: RocketIcon },
   ]
   return (
-    <fieldset className="inline-flex self-start rounded-lg border bg-card p-0.5">
-      <legend className="sr-only">{t("replay.mode")}</legend>
+    <ToggleGroup
+      variant="outline"
+      spacing={0}
+      className="self-start"
+      aria-label={t("replay.mode")}
+      value={[whole ? "bridge" : "session"]}
+      onValueChange={next => next[0] && onChange(next[0] === "bridge")}
+    >
       {options.map(({ value, label, Icon }) => (
-        <button
-          key={label}
-          type="button"
-          aria-pressed={whole === value}
-          onClick={() => onChange(value)}
-          className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            whole === value ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Icon aria-hidden className="size-4" />
+        <ToggleGroupItem key={label} value={value ? "bridge" : "session"}>
+          <Icon aria-hidden />
           {label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </fieldset>
+    </ToggleGroup>
   )
 }
 
@@ -103,14 +102,13 @@ function OneSession({ session, onSession }: Readonly<{ session: string | null; o
 /** The same session in the other tabs. */
 function CrossLinks({ id }: Readonly<{ id: string }>) {
   const { t } = useI18n()
-  const link = "inline-flex items-center gap-1 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <nav aria-label={t("replay.elsewhere")} className="flex items-center gap-4 sm:ml-auto">
-      <a href={`#stats/${id}`} className={link}>
+      <a href={`#stats/${id}`} className={buttonVariants({ variant: "quiet", size: "inline" })}>
         <ChartColumnIcon aria-hidden className="size-3.5" />
         {t("links.stats")}
       </a>
-      <a href={`#history/${id}`} className={link}>
+      <a href={`#history/${id}`} className={buttonVariants({ variant: "quiet", size: "inline" })}>
         <HistoryIcon aria-hidden className="size-3.5" />
         {t("links.history")}
       </a>
@@ -367,8 +365,7 @@ function Story({ replay, events, now, figures, at, onSeek }: Readonly<{ replay: 
               {/* The time is the way back to that moment. */}
               <Hint
                 label={`${at(e.at)} · ${t("replay.goTo")}`}
-                render={<button type="button" onClick={() => onSeek(e.at)} />}
-                className="cursor-pointer rounded-sm text-left font-mono text-xs text-muted-foreground tabular-nums underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                render={<Button variant="quiet" size="inline" className="justify-start font-mono text-xs tabular-nums" onClick={() => onSeek(e.at)} />}
               >
                 {time.format(e.at)}
               </Hint>

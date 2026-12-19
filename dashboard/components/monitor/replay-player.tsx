@@ -1,6 +1,9 @@
 "use client"
 
 import { PauseIcon, PlayIcon, RotateCcwIcon, SkipBackIcon, SkipForwardIcon } from "lucide-react"
+import { Label } from "@/components/ui/label"
+import { Slider } from "@/components/ui/slider"
+import { Badge } from "@/components/ui/badge"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -91,10 +94,10 @@ export function useAt() {
 export function ReplayBadge() {
   const { t } = useI18n()
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-      <RotateCcwIcon aria-hidden className="size-3.5" />
+    <Badge variant="secondary" className="text-muted-foreground">
+      <RotateCcwIcon aria-hidden />
       {t("replay.badge")}
-    </span>
+    </Badge>
   )
 }
 
@@ -135,17 +138,16 @@ export function Transport({ player, moments, at }: Readonly<{ player: ReturnType
           </span>
           <span className="truncate text-xs text-muted-foreground tabular-nums">{t("replay.at", { t: at(now) })}</span>
         </div>
-        <input
-          type="range"
+        <Slider
           min={0}
           max={clock.length}
           step={1000}
-          value={Math.round(play)}
-          onChange={e => player.setPlay(Number(e.target.value))}
+          value={[Math.round(play)]}
+          onValueChange={next => player.setPlay(Array.isArray(next) ? next[0]! : next)}
           aria-label={t("replay.position")}
-          className="h-2 min-w-40 flex-1 cursor-pointer accent-[var(--color-working)]"
+          className="min-w-40 flex-1 cursor-pointer [&_[data-slot=slider-range]]:bg-working"
         />
-        <label className="inline-flex items-center gap-2 text-sm">
+        <Label className="font-normal">
           <span className="text-muted-foreground">{t("replay.speed")}</span>
           <Select value={String(speed)} onValueChange={next => player.setSpeed(SPEEDS.find(s => String(s) === next) ?? speed)} items={SPEED_ITEMS}>
             <SelectTrigger size="sm" aria-label={t("replay.speed")} className="w-22 tabular-nums">
@@ -159,11 +161,11 @@ export function Transport({ player, moments, at }: Readonly<{ player: ReturnType
               ))}
             </SelectContent>
           </Select>
-        </label>
-        <label className="inline-flex items-center gap-2 text-sm">
+        </Label>
+        <Label className="font-normal">
           <Switch checked={skip} onCheckedChange={player.toggleSkip} aria-describedby="replay-skip-note" />
           {t("replay.skip")}
-        </label>
+        </Label>
       </fieldset>
       <p id="replay-skip-note" className="-mt-5 text-xs text-muted-foreground">
         {skip && clock.gaps.length ? t("replay.skipNote", { n: clock.gaps.length, t: duration(clock.gaps.reduce((n, g) => n + g[1] - g[0], 0)) }) : t("replay.realNote")}

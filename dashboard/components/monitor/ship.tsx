@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { rough } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
@@ -153,8 +154,7 @@ function StationButton({ session, tag, now, selected, onPick, drones }: Readonly
   return (
     <Hint
       label={<StationTip name={name} title={session.title || session.id} state={t(`state.${session.state}`)} />}
-      render={<button type="button" onClick={onPick} aria-pressed={selected} aria-label={t("ship.station", { project: name, state: t(`state.${session.state}`), title: session.title || session.id })} />}
-      className="group relative block size-full rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-white"
+      render={<Button variant="plain" size="inline" className="group relative block size-full focus-visible:ring-white" onClick={onPick} aria-pressed={selected} aria-label={t("ship.station", { project: name, state: t(`state.${session.state}`), title: session.title || session.id })} />}
     >
       {/* Inside the station, over its beacon: never up into the row above. */}
       {bubble && (
@@ -206,7 +206,7 @@ function Legend() {
   const rows = ["waiting", "stuck", "error", "working", "finished", "idle", "fuel", "drone", "lights"] as const
   return (
     <Collapsible>
-      <CollapsibleTrigger className="rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+      <CollapsibleTrigger>
         {t("ship.legend.title")}
       </CollapsibleTrigger>
       <CollapsibleContent>

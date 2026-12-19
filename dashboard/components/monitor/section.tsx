@@ -36,8 +36,8 @@ export function Facts({ items, className }: Readonly<{ items: { key: string; lab
 }
 
 /** Table cells: one padding and one size for every table on the page. */
-export const TH = "py-1.5 pr-3 text-left text-xs font-normal text-muted-foreground last:pr-0"
-export const TD = "py-2 pr-3 last:pr-0"
+/** A row's own header cell (`<TableHead scope="row">`): reads like a cell, not like the column headings. */
+export const ROW_HEAD = "py-2 text-sm text-foreground whitespace-normal"
 
 /**
  * @param first   the first chapter of a tab has no rule above it

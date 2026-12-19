@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -6,7 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { I18nProvider } from "@/lib/i18n"
 import type { Snapshot } from "@/lib/types"
 import { Environment } from "./environment"
-import { Header } from "./header"
+import { Header, page } from "./header"
 import { toneOf } from "./state"
 
 // Serve the real string files to the I18nProvider.
@@ -119,9 +120,20 @@ describe("The environment strip", () => {
 describe("OpenCode Central: the machine picker", () => {
   it("is there only on the hub, lists the machines and shows the one picked", async () => {
     renderHeader(snapshot({ central: { machine: "beta", machines: ["alpha", "beta"] } }))
-    const picker = await screen.findByLabelText("Machine")
-    expect((picker as HTMLSelectElement).value).toBe("beta")
-    expect(within(picker).getAllByRole("option").map(o => o.textContent)).toEqual(["alpha", "beta"])
+    const picker = await screen.findByRole("combobox", { name: "Machine" })
+    expect(picker).toHaveTextContent("beta")
+    await userEvent.click(picker)
+    expect((await screen.findAllByRole("option")).map(o => o.textContent)).toEqual(["alpha", "beta"])
+  })
+
+  it("keeps the machine picked in a cookie the hub reads, and loads the page again", async () => {
+    const reload = vi.spyOn(page, "reload").mockImplementation(() => {})
+    renderHeader(snapshot({ central: { machine: "beta", machines: ["alpha", "beta"] } }))
+    await userEvent.click(await screen.findByRole("combobox", { name: "Machine" }))
+    await userEvent.click(await screen.findByRole("option", { name: "alpha" }))
+    expect(document.cookie).toContain("ocm_machine=alpha")
+    expect(reload).toHaveBeenCalledOnce()
+    reload.mockRestore()
   })
 
   it("is not there on a normal monitor", async () => {
