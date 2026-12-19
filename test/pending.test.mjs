@@ -126,7 +126,9 @@ test('nothing is run when it is switched off, for an id that is not one, or for 
   assert.deepEqual([off.calls.length, odd.calls.length, many.calls.length], [0, 0, 6]);
 });
 
-test('prompts are kept in a file: still there after a restart, and read by a process that never asks', async () => {
+test('prompts are kept in a file: still there after a restart, and read by a process that never asks', async t => {
+  // The file keeps 30 days, counted from the clock: hold the clock near T so the test does not age.
+  t.mock.timers.enable({ apis: ['Date'], now: T + 60_000 });
   const dir = mkdtempSync(join(tmpdir(), 'ocm-pending-'));
   const file = join(dir, 'prompts.jsonl');
   try {

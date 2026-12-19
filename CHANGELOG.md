@@ -3,7 +3,7 @@
 What each version added, newest first. The version that is running is shown next to the title
 on the page and printed at startup.
 
-## Unreleased
+## 11.13.0 - 2026-12-19
 
 One set of parts for the whole page.
 
