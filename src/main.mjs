@@ -249,8 +249,8 @@ export async function main(argv) {
   }
   if (args.agent) {
     // OpenCode Central agent: no page, no notifications; runs until stopped (src/central/agent.mjs).
-    const { runAgent } = await import('./central/agent.mjs');
-    runAgent(cfg);
+    const { startAgent } = await import('./central/agent.mjs');
+    await startAgent(cfg);
     console.log(`opencode-monitor agent: sending this machine's figures as "${cfg.central.machine}" to ${cfg.central.url}`);
     return undefined;
   }

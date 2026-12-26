@@ -2,7 +2,7 @@
 // monitor's own reading of this machine (so OpenCode 2's open prompts and the projects' branches are asked for the
 // sessions that need it), reads what changed in opencode.db, collects the local facts, seals one batch to the
 // hub's key and queues it. A hub that cannot be reached never stops the agent and never touches OpenCode.
-import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync, appendFileSync, statSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { ROOT, UserError } from '../config.mjs';
@@ -60,10 +60,54 @@ function hmacKeyIn(dir) {
  *   onSuperseded: called once when a newer agent took over this machine (default: end the process)
  * @returns {{ cycle(): Promise<void>, stop(): void, queued(): number }}
  */
+// The agent's own folder beside the history: lock, cursor, outbox, errors.log.
+export const agentDir = cfg => join(dirname(resolve(ROOT, cfg.history.file)), 'agent');
+
+// errors.log stays small: past this size it starts again from its newer half.
+const ERRORS_MAX_BYTES = 64 * 1024;
+
+/** One line in errors.log (the scheduled task's console is not kept anywhere); the same message twice in a row is
+ * written once. */
+export function noteError(dir, message, now = Date.now) {
+  try {
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'errors.log');
+    let old = '';
+    try { old = readFileSync(file, 'utf8'); } catch { old = ''; }
+    const last = old.trimEnd().split('\n').at(-1) ?? '';
+    if (last.slice(last.indexOf(' ') + 1) === message) return;
+    if (old.length && statSync(file).size > ERRORS_MAX_BYTES) writeFileSync(file, old.slice(Math.floor(old.length / 2)).replace(/^[^\n]*\n/, ''));
+    appendFileSync(file, `${new Date(now()).toISOString()} ${message}\n`);
+  } catch { /* a log that cannot be written must not stop the agent */ }
+}
+
+/** Starts the agent, trying again when the start fails (OpenCode's database busy at logon, say); every failure goes
+ * to errors.log. A wrong config is not tried again. */
+export async function startAgent(cfg, { run = runAgent, tries = 10, waitMs = 30_000, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  const dir = agentDir(cfg);
+  try {
+    validateAgent(cfg.central);
+  } catch (err) {
+    noteError(dir, `start failed: ${err?.message ?? err}`);
+    throw err;
+  }
+  for (let i = 1; ; i++) {
+    try {
+      return run(cfg);
+    } catch (err) {
+      const message = `start failed (try ${i} of ${tries}): ${err?.message ?? err}`;
+      noteError(dir, message);
+      console.error(`opencode-monitor agent: ${message}`);
+      if (i >= tries) throw err;
+      await sleep(waitMs);
+    }
+  }
+}
+
 export function runAgent(cfg, { send = httpSend(cfg.central), timer = true, now = Date.now, onSuperseded = superseded } = {}) {
   validateAgent(cfg.central);
   const { machine, publicKey, everyMs } = cfg.central;
-  const dir = join(dirname(resolve(ROOT, cfg.history.file)), 'agent');
+  const dir = agentDir(cfg);
   mkdirSync(dir, { recursive: true });
   const hmacKey = hmacKeyIn(dir);
   const cursorFile = join(dir, 'cursor.json');
@@ -122,6 +166,7 @@ export function runAgent(cfg, { send = httpSend(cfg.central), timer = true, now 
       await outbox.flush();
     } catch (err) {
       console.error(`opencode-monitor agent: ${err?.message ?? err}`);
+      noteError(dir, `cycle failed: ${err?.message ?? err}`);
     } finally {
       busy = false;
     }
