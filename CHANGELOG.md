@@ -3,6 +3,10 @@
 What each version added, newest first. The version that is running is shown next to the title
 on the page and printed at startup.
 
+## 11.13.3 - 2026-12-26
+
+- **A database that is busy for a moment no longer stops the monitor.** When OpenCode, or another copy of the monitor started at the same moment, held a lock on OpenCode's database, opening it failed at once with "database is locked", and a monitor started at logon ended without a word. It now waits up to 5 seconds for the lock to go.
+
 ## 11.13.2 - 2026-12-19
 
 - **Checked against OpenCode 2.6.4.** The page no longer warns that the OpenCode in use is newer than the one the monitor was checked against.
