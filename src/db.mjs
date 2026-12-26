@@ -27,6 +27,9 @@ const V2_REUSE_MS = 5000;
 // How many sessions' rows are kept ready for the live view; the page shows 30 by default.
 const V2_LIVE_SESSIONS = 64;
 
+// How long a read waits for another program's lock on the database before giving up.
+const OPEN_BUSY_MS = 5000;
+
 // How much of a running command's output is read; only its last lines are shown.
 export const OUTPUT_TAIL_CHARS = 1500;
 // How much of each tool result is checked for secret-looking values (then discarded).
@@ -72,7 +75,11 @@ function openReadOnly(path) {
     );
   }
   try {
-    return new DatabaseSync(path, { readOnly: true });
+    const db = new DatabaseSync(path, { readOnly: true });
+    // Another program may hold a lock for a moment (OpenCode writing, or the page and the agent starting
+    // together at logon): wait for it instead of failing at once.
+    db.exec(`pragma busy_timeout = ${OPEN_BUSY_MS}`);
+    return db;
   } catch (err) {
     throw new UserError(`Could not open ${path} read-only: ${err.message}`);
   }
